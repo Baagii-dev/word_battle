@@ -581,6 +581,10 @@ void main() {
       await tester.tapAndSettle(const Key('back'));
       await tester.tapAndSettle(const Key('story-skip'));
       await capture('victory', '13 Ялалт');
+      await tester.tapAndSettle(const Key('to-map'));
+      await capture('map_cleared', '13б Аяллын зам · дууссан үе');
+      await tester.tapAndSettle(const Key('read-1'));
+      await capture('reader_map', '13в Бүтэн үлгэр · зургаас');
 
       await start(Progress());
       await tester.tapAndSettle(const Key('play'));

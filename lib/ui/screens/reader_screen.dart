@@ -10,6 +10,14 @@ class ReaderScreen extends StatelessWidget {
 
   final Stage stage;
 
+  /// What the buttons leading here say.
+  static String buttonLabel(Book book) =>
+      book == Book.tales ? 'Бүтэн үлгэр унших' : 'Өгүүллийг бүтнээр унших';
+
+  static void open(BuildContext context, Stage stage) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(stage: stage)));
+
   @override
   Widget build(BuildContext context) {
     final tale = stage.tale;
@@ -19,7 +27,12 @@ class ReaderScreen extends StatelessWidget {
       ('Төгсгөл', tale.outro),
     ];
     return GameScreen(
-      header: ScreenHeader(title: 'Бүтэн ${stage.book.unit}'),
+      // The chronicle's pages are a summary, not the chapter itself.
+      header: ScreenHeader(
+        title: stage.book == Book.tales
+            ? 'Бүтэн үлгэр'
+            : 'Бүлгийн товч өгүүлэл',
+      ),
       children: [
         Expanded(
           child: Panel(

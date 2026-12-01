@@ -9,6 +9,7 @@ import '../scenes.dart';
 import '../svg_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'reader_screen.dart';
 import 'shop_screen.dart';
 import 'stage_screen.dart';
 
@@ -159,49 +160,69 @@ class _StageCard extends StatelessWidget {
             border: open ? AppColors.gold : context.colors.panelBorder,
             borderWidth: open ? 4 : 1.5,
             padding: const EdgeInsets.all(10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: 72,
-                    height: 72,
-                    child: SceneView(
-                      sceneArt(context, stage.scene),
-                      child: Center(child: ArtView(boss.art, size: 62)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${stage.number}. ${stage.name}',
-                        style: textStyle(17, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        sequence,
-                        style: textStyle(13, color: context.colors.textMuted),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        status,
-                        style: textStyle(
-                          12,
-                          weight: FontWeight.w700,
-                          color: statusColor,
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 72,
+                        height: 72,
+                        child: SceneView(
+                          sceneArt(context, stage.scene),
+                          child: Center(child: ArtView(boss.art, size: 62)),
                         ),
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${stage.number}. ${stage.name}',
+                            style: textStyle(17, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            sequence,
+                            style: textStyle(
+                              13,
+                              color: context.colors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            status,
+                            style: textStyle(
+                              12,
+                              weight: FontWeight.w700,
+                              color: statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      unlocked ? Icons.chevron_right : Icons.lock,
+                      color: context.colors.text,
+                    ),
+                  ],
+                ),
+                // A finished story can be read again without replaying it.
+                if (cleared) ...[
+                  const SizedBox(height: 10),
+                  GameButton(
+                    ReaderScreen.buttonLabel(stage.book),
+                    key: Key('read-${stage.id}'),
+                    kind: ButtonKind.secondary,
+                    height: 40,
+                    fontSize: 14,
+                    onPressed: () => ReaderScreen.open(context, stage),
                   ),
-                ),
-                Icon(
-                  unlocked ? Icons.chevron_right : Icons.lock,
-                  color: context.colors.text,
-                ),
+                ],
               ],
             ),
           ),

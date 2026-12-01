@@ -41,14 +41,16 @@ const FLOW = {
   outro: { 'story-next': 'outro_last', 'story-skip': 'victory' },
   outro_last: { 'story-next': 'victory', 'story-skip': 'victory', 'read-full': 'reader' },
   reader: { back: 'outro_last' },
-  victory: { 'next-stage': 'map', 'to-map': 'map' },
+  victory: { 'next-stage': 'map', 'to-map': 'map_cleared' },
+  map_cleared: { back: 'home', 'read-1': 'reader_map', 'stage-1': 'story', shop: 'shop', 'book-chronicle': 'chronicle_map' },
+  reader_map: { back: 'map_cleared' },
   defeat: { retry: 'obstacle', 'to-map': 'map', 'Button: Хэрэглэл ба дэлгүүр': 'shop' },
 };
 
 const ORDER = [
   'home', 'map', 'story', 'obstacle', 'obstacle_word', 'obstacle_solved',
   'battle', 'battle_word', 'battle_hit', 'battle_word2', 'battle_won',
-  'outro', 'outro_last', 'reader', 'victory', 'shop', 'defeat', 'rules', 'settings',
+  'outro', 'outro_last', 'reader', 'victory', 'map_cleared', 'reader_map', 'shop', 'defeat', 'rules', 'settings',
   'chronicle_map', 'chronicle_story', 'chronicle_obstacle', 'chronicle_battle',
 ];
 

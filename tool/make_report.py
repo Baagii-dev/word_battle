@@ -337,7 +337,7 @@ def build_slides():
           text('Ялагдал → Дахин оролдох (шууд замаас)', 16, space=10) +
           text('Нүүр → Тоглох, Дэлгүүр, Дүрэм, Тохиргоо', 16))
     s.box(0.9, 6.3, 11.6, 0.7,
-          text('Figma прототипт 21 дэлгэц × 2 горим; эхлэх цэг горим тус бүрд нэг.', 17, 'dk2', bold=True, align='ctr'),
+          text('Figma прототипт 25 дэлгэц × 2 горим; эхлэх цэг горим тус бүрд нэг.', 17, 'dk2', bold=True, align='ctr'),
           bg='lt2', shape='roundRect', anchor='ctr')
 
     # Figma plugin
@@ -348,7 +348,7 @@ def build_slides():
             'figma_plugin/manifest.json файлыг сонгоно',
             'Плагинийг ажиллуулаад ▶ Present дарж прототипийг үзнэ',
             'Прототипгүй хувилбар: docs/figma_svg доторх SVG-г чирж оруулна'], size=16)
-    for n, (big, small) in enumerate([('42', 'дэлгэц'), ('174', 'прототип холбоос'), ('50', 'өнгөний хувьсагч')]):
+    for n, (big, small) in enumerate([('50', 'дэлгэц'), ('194', 'прототип холбоос'), ('50', 'өнгөний хувьсагч')]):
         s.box(6.95, 1.55 + n * 1.25, 2.2, 1.1,
               text(big, 34, 'accent1', bold=True, align='ctr') + text(small, 12, align='ctr'),
               bg='lt2', shape='roundRect', anchor='ctr')
@@ -357,7 +357,7 @@ def build_slides():
             'Тиймээс дизайн, код хоёр таарна'], size=14)
     s.box(6.95, 5.45, 5.8, 1.3,
           text('Өмнөх хувилбар Figma дээр ажилласан.', 16, 'accent1', bold=True) +
-          text('42 дэлгэцийн энэ хувилбарыг Figma дээр дахин ажиллуулаагүй.', 14),
+          text('50 дэлгэцийн энэ хувилбарыг Figma дээр дахин ажиллуулаагүй.', 14),
           bg='lt1', line='accent1', shape='roundRect', anchor='ctr', inset=0.2)
 
     # 8
@@ -406,8 +406,8 @@ def build_slides():
     # 10
     s = add('Туршилт ба шалгалт')
     for n, (big, small) in enumerate([
-        ('104', 'тест тэнцсэн (flutter test)'),
-        ('97.3%', 'кодын мөрийн хамрагдалт'),
+        ('106', 'тест тэнцсэн (flutter test)'),
+        ('97.4%', 'кодын мөрийн хамрагдалт'),
         ('17 / 17', 'үеийг iPhone 15 Pro симулятор дээр давсан'),
         ('0', 'flutter analyze-ийн анхааруулга'),
     ]):

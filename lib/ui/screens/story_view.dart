@@ -110,16 +110,12 @@ class _StoryViewState extends State<StoryView> {
                     ),
                     const SizedBox(height: 16),
                     GameButton(
-                      'Бүтэн ${stage.book.unit} унших',
+                      ReaderScreen.buttonLabel(stage.book),
                       key: const Key('read-full'),
                       kind: ButtonKind.gold,
                       height: 44,
                       fontSize: 15,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ReaderScreen(stage: stage),
-                        ),
-                      ),
+                      onPressed: () => ReaderScreen.open(context, stage),
                     ),
                     if (stage.source case final url?)
                       _Link('Эхийг унших', url, const Key('copy-source')),

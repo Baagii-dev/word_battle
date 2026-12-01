@@ -436,6 +436,32 @@ void main() {
     expect(find.text('ЯЛАЛТ!'), findsOneWidget);
   });
 
+  testWidgets('a finished stage can be read again from the map', (
+    tester,
+  ) async {
+    await start(tester, progress: Progress(cleared: {1, 101}));
+    await tester.tapAndSettle(const Key('play'));
+    // Only finished stories: the others would give their words away.
+    expect(find.byKey(const Key('read-1')), findsOneWidget);
+    expect(find.byKey(const Key('read-2')), findsNothing);
+    await tester.tapAndSettle(const Key('read-1'));
+    expect(find.text('Бүтэн үлгэр'), findsOneWidget);
+    expect(find.text(stages.first.tale.intro.first), findsOneWidget);
+    await tester.tapAndSettle(const Key('back'));
+    expect(find.text('Аяллын зам'), findsOneWidget);
+
+    await tester.tapAndSettle(const Key('book-chronicle'));
+    expect(find.byKey(const Key('read-102')), findsNothing);
+    await tester.tapAndSettle(const Key('read-101'));
+    expect(find.text('Бүлгийн товч өгүүлэл'), findsOneWidget);
+    expect(find.text(chronicle.first.tale.outro.last), findsOneWidget);
+    await tester.tapAndSettle(const Key('back'));
+    // The rest of the card still starts the stage.
+    await tester.tap(find.text('1. ${chronicle.first.name}'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('story-text')), findsOneWidget);
+  });
+
   testWidgets('a whole game from the first stage to the last', (tester) async {
     // A well equipped hero, so the run tests the flow rather than the balance.
     final state = await start(tester, progress: veteran()..cleared.clear());

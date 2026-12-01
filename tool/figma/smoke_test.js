@@ -230,7 +230,7 @@ async function run(options, env = environment(options)) {
     assert(!log.closed.startsWith('Алдаа'), label + ': ' + log.closed + '\n' + log.warnings.join('\n'));
     assert(!log.closed.includes('Холбоогүй'), label + ': ' + log.closed);
     const screens = env.page().children.filter((n) => / · /.test(n.name));
-    assert.strictEqual(screens.length, 46, label + ': screens');
+    assert.strictEqual(screens.length, 50, label + ': screens');
     assert.strictEqual(env.page().flowStartingPoints.length, 2);
 
     // Every screen is reachable from its theme's home by clicking.
@@ -248,7 +248,7 @@ async function run(options, env = environment(options)) {
         };
         walk(byId.get(id));
       }
-      assert.strictEqual(seen.size, 46, `${label}: only ${seen.size} screens reachable from ${start.name}`);
+      assert.strictEqual(seen.size, 50, `${label}: only ${seen.size} screens reachable from ${start.name}`);
     }
     if (options.noVariables) assert(log.closed.includes('хувьсагч'));
     console.log(`ok  ${label}: ${log.reactions} links, ${log.variables} variables, ${log.bound} bound paints`);
