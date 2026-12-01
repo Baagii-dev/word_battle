@@ -1,0 +1,655 @@
+// Plays through the real app in both themes and writes, for every screen:
+//   docs/screenshots/<theme>/<id>.png   a picture of the screen
+//   tool/figma/design.json              its layers, for the Figma plugin
+//
+//   flutter test tool/export_screens_test.dart
+//   python3 tool/make_figma_plugin.py
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:word_game/app.dart';
+import 'package:word_game/app_state.dart';
+import 'package:word_game/game/data.dart';
+import 'package:word_game/game/progress.dart';
+import 'package:word_game/ui/screens/battle_view.dart';
+import 'package:word_game/ui/screens/obstacle_view.dart';
+import 'package:word_game/ui/svg_art.dart';
+import 'package:word_game/ui/theme.dart';
+import 'package:word_game/ui/widgets.dart';
+
+import '../test/shared/bot.dart';
+import '../test/shared/ui_driver.dart';
+import '../test/support.dart';
+
+const _boundary = Key('shot');
+const _width = 393.0, _height = 852.0;
+
+String _hex(Color c) {
+  String two(double v) =>
+      (v * 255).round().toRadixString(16).padLeft(2, '0').toUpperCase();
+  final alpha = c.a >= 0.999 ? '' : two(c.a);
+  return '#${two(c.r)}${two(c.g)}${two(c.b)}$alpha';
+}
+
+double _round(double v) => (v * 100).roundToDouble() / 100;
+
+/// The SVG of one or more art files stacked, optionally zoomed like [ArtView].
+String _artSvg(ArtView view, ArtLibrary library) {
+  final body = [
+    for (final name in view.layers)
+      File('assets/art/$name.svg')
+          .readAsStringSync()
+          .trim()
+          .replaceFirst(RegExp(r'^<svg[^>]*>'), '')
+          .replaceFirst(RegExp(r'</svg>$'), ''),
+  ].join();
+  var box = '0 0 120 120';
+  if (view.zoom) {
+    final bounds = [for (final n in view.layers) ...library[n]]
+        .map((s) => s.path.getBounds())
+        .reduce((a, b) => a.expandToInclude(b));
+    final r = bounds.longestSide / 2 + 3;
+    box = [
+      bounds.center.dx - r,
+      bounds.center.dy - r,
+      r * 2,
+      r * 2,
+    ].map(_round).join(' ');
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="$box">$body</svg>';
+}
+
+/// Turns the widgets on screen into a tree of layers.
+class _Exporter {
+  _Exporter(this.root, this.library, this.art);
+
+  final RenderObject root;
+  final ArtLibrary library;
+
+  /// Shared drawings, keyed by their SVG source.
+  final Map<String, int> art;
+
+  Rect _rect(RenderBox box) => MatrixUtils.transformRect(
+    box.getTransformTo(root),
+    Offset.zero & box.size,
+  );
+
+  Map<String, Object?> _node(String type, String name, Rect r) => {
+    't': type,
+    'n': name,
+    'x': _round(r.left),
+    'y': _round(r.top),
+    'w': _round(r.width),
+    'h': _round(r.height),
+  };
+
+  List<Map<String, Object?>> walk(Element element) {
+    final widget = element.widget;
+    final render = element is RenderObjectElement ? element.renderObject : null;
+    final key = widget.key;
+    final keyName = key is ValueKey<String> && key != _boundary
+        ? key.value
+        : null;
+
+    List<Map<String, Object?>> children() {
+      final result = <Map<String, Object?>>[];
+      element.debugVisitOnstageChildren((c) => result.addAll(walk(c)));
+      return result;
+    }
+
+    RenderBox? box() {
+      final found = element.renderObject;
+      return found is RenderBox && found.hasSize ? found : null;
+    }
+
+    List<Map<String, Object?>> group(
+      String name, [
+      Map<String, Object?> style = const {},
+    ]) {
+      final own = box();
+      final inner = children();
+      if (own == null) return inner;
+      return [
+        {..._node('frame', name, _rect(own)), ...style, 'c': inner},
+      ];
+    }
+
+    if (widget is Opacity) {
+      if (widget.opacity == 0) return const [];
+      if (widget.opacity < 1) {
+        return group('Faded', {'opacity': widget.opacity});
+      }
+    }
+    if (widget is SceneView) {
+      final own = box()!;
+      final bounds = _rect(own);
+      final target = sceneRect(own.size);
+      final scale = bounds.width / own.size.width;
+      final drawing = _artSvg(ArtView(widget.name, size: 1), library);
+      return [
+        {
+          ..._node('frame', 'Scene', bounds),
+          'clip': true,
+          'c': [
+            {
+              ..._node(
+                'art',
+                'Art ${widget.name}',
+                Rect.fromLTWH(
+                  bounds.left + target.left * scale,
+                  bounds.top + target.top * scale,
+                  target.width * scale,
+                  target.height * scale,
+                ),
+              ),
+              'art': art.putIfAbsent(drawing, () => art.length),
+            },
+            ...children(),
+          ],
+        },
+      ];
+    }
+    if (widget is ArtView) {
+      final svg = _artSvg(widget, library);
+      return [
+        {
+          ..._node('art', 'Art ${widget.layers.first}', _rect(box()!)),
+          'art': art.putIfAbsent(svg, () => art.length),
+        },
+      ];
+    }
+    if (widget is RichText && render is RenderParagraph) {
+      return _text(widget, render);
+    }
+
+    // Named layers: widgets with a key, and the shared components.
+    final component = switch (widget) {
+      GameButton(:final label) => 'Button: $label',
+      LetterTile(:final letter) => 'Tile $letter',
+      ScreenHeader() => 'Header',
+      Panel() => 'Panel',
+      GoldChip() => 'Gold chip',
+      MeterBar() => 'Meter',
+      TileRack() => 'Tile rack',
+      WordBar() => 'Word bar',
+      _ => null,
+    };
+    if (keyName != null) return group(keyName);
+    if (component != null) return group(component);
+
+    if (widget is DecoratedBox && widget.decoration is BoxDecoration) {
+      return _decorated(widget.decoration as BoxDecoration, box()!, children());
+    }
+    if (widget is ColoredBox) {
+      return group('Fill', {'fill': _hex(widget.color)});
+    }
+    if (widget is Material &&
+        widget.color != null &&
+        widget.type != MaterialType.transparency) {
+      final radius = widget.borderRadius?.resolve(TextDirection.ltr).topLeft.x;
+      return group('Surface', {'fill': _hex(widget.color!), 'r': radius ?? 0});
+    }
+    if (widget is ClipRRect) {
+      final radius = widget.borderRadius.resolve(TextDirection.ltr).topLeft.x;
+      return group('Clip', {'r': radius, 'clip': true});
+    }
+    if (widget is Viewport) return group('Scroll area', {'clip': true});
+    return children();
+  }
+
+  List<Map<String, Object?>> _decorated(
+    BoxDecoration decoration,
+    RenderBox box,
+    List<Map<String, Object?>> inner,
+  ) {
+    final rect = _rect(box);
+    final scale = rect.width / box.size.width;
+    final node = {..._node('frame', 'Box', rect), 'c': inner};
+    if (decoration.color != null) node['fill'] = _hex(decoration.color!);
+    if (decoration.shape == BoxShape.circle) {
+      node['r'] = rect.shortestSide / 2;
+    } else if (decoration.borderRadius != null) {
+      final r = decoration.borderRadius!.resolve(TextDirection.ltr).topLeft.x;
+      node['r'] = min(r * scale, rect.shortestSide / 2);
+    }
+    final gradient = decoration.gradient;
+    if (gradient is LinearGradient) {
+      node['grad'] = [
+        for (var i = 0; i < gradient.colors.length; i++)
+          [gradient.stops![i], _hex(gradient.colors[i])],
+      ];
+    }
+    final border = decoration.border;
+    if (border is Border) {
+      if (border.isUniform) {
+        if (border.top.style != BorderStyle.none) {
+          node['stroke'] = _hex(border.top.color);
+          node['sw'] = _round(border.top.width * scale);
+        }
+      } else if (border.bottom.style != BorderStyle.none) {
+        // Dividers only draw one side.
+        final h = max(border.bottom.width, 0.5);
+        inner.add({
+          ..._node(
+            'rect',
+            'Divider',
+            Rect.fromLTWH(rect.left, rect.bottom - h, rect.width, h),
+          ),
+          'fill': _hex(border.bottom.color),
+        });
+      }
+    }
+    return [node];
+  }
+
+  List<Map<String, Object?>> _text(RichText widget, RenderParagraph render) {
+    final content = widget.text.toPlainText();
+    final style = widget.text.style!;
+    if (content.isEmpty) return const [];
+    final full = _rect(render);
+    final scale = full.height / render.size.height;
+    final color = _hex(style.color!);
+    if (style.fontFamily == 'MaterialIcons') {
+      const icons = {0xe15e: 'chevron_left', 0xe15f: 'chevron_right'};
+      final code = content.runes.first;
+      final name =
+          icons[code] ??
+          {
+            Icons.chevron_left.codePoint: 'chevron_left',
+            Icons.chevron_right.codePoint: 'chevron_right',
+            Icons.lock.codePoint: 'lock',
+            Icons.brightness_auto.codePoint: 'brightness_auto',
+            Icons.light_mode.codePoint: 'light_mode',
+            Icons.dark_mode.codePoint: 'dark_mode',
+            Icons.settings.codePoint: 'settings',
+          }[code] ??
+          (throw StateError('Add the icon $code to the export'));
+      return [
+        {..._node('icon', name, full), 'fill': color},
+      ];
+    }
+    final size = widget.textScaler.scale(style.fontSize!);
+    final lineHeight = size * (style.height ?? 1.172);
+    final lines = (render.size.height / lineHeight).round();
+    var rect = full;
+    if (lines <= 1) {
+      // The glyph bounds, so that centred text stays centred in Figma.
+      final boxes = render.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: content.length),
+      );
+      if (boxes.isNotEmpty) {
+        final local = boxes
+            .map((b) => b.toRect())
+            .reduce((a, b) => a.expandToInclude(b));
+        rect = MatrixUtils.transformRect(render.getTransformTo(root), local);
+      }
+    }
+    return [
+      {
+        if (lines > 1) 'rows': _rows(widget, render, content),
+        if (_runs(widget.text, style) case final runs when runs.isNotEmpty)
+          'runs': lines > 1 ? _onRows(runs, widget, render, content) : runs,
+        ..._node('text', content, rect),
+        'fill': color,
+        'size': _round(size * scale),
+        'weight': (style.fontWeight ?? FontWeight.w400).value,
+        'line': _round(lineHeight * scale),
+        'align': render.textAlign.name,
+        'multi': lines > 1,
+      },
+    ];
+  }
+
+  /// Parts of a rich text whose colour, weight or underline differ.
+  List<Map<String, Object?>> _runs(InlineSpan root, TextStyle base) {
+    final runs = <Map<String, Object?>>[];
+    var offset = 0;
+    void visit(InlineSpan span, TextStyle inherited) {
+      if (span is! TextSpan) return;
+      final style = inherited.merge(span.style);
+      final text = span.text;
+      if (text != null) {
+        final underline = style.decoration == TextDecoration.underline;
+        if (style.color != base.color ||
+            style.fontWeight != base.fontWeight ||
+            underline) {
+          runs.add({
+            'start': offset,
+            'end': offset + text.length,
+            'fill': _hex(style.color!),
+            'weight': (style.fontWeight ?? FontWeight.w400).value,
+            'underline': underline,
+          });
+        }
+        offset += text.length;
+      }
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        visit(child, style);
+      }
+    }
+
+    visit(root, base);
+    return runs;
+  }
+
+  /// Moves [runs] from positions in the sentence to positions in the rows
+  /// joined by line breaks.
+  List<Map<String, Object?>> _onRows(
+    List<Map<String, Object?>> runs,
+    RichText widget,
+    RenderParagraph render,
+    String content,
+  ) {
+    final result = <Map<String, Object?>>[];
+    var from = 0;
+    var joined = 0;
+    for (final row in _rows(widget, render, content)) {
+      final at = content.indexOf(row, from);
+      for (final run in runs) {
+        final start = max(run['start']! as int, at);
+        final end = min(run['end']! as int, at + row.length);
+        if (start < end) {
+          result.add({
+            ...run,
+            'start': joined + start - at,
+            'end': joined + end - at,
+          });
+        }
+      }
+      from = at + row.length;
+      joined += row.length + 1;
+    }
+    return result;
+  }
+
+  /// The lines as the app wraps them, so Figma breaks in the same places.
+  List<String> _rows(RichText widget, RenderParagraph render, String content) {
+    final painter = TextPainter(
+      text: widget.text,
+      textAlign: render.textAlign,
+      textDirection: TextDirection.ltr,
+      textScaler: widget.textScaler,
+    )..layout(maxWidth: render.size.width);
+    final rows = <String>[];
+    var offset = 0;
+    while (offset < content.length) {
+      final range = painter.getLineBoundary(TextPosition(offset: offset));
+      rows.add(content.substring(offset, max(range.end, offset + 1)).trim());
+      offset = max(range.end, offset + 1);
+      while (offset < content.length && content[offset].trim().isEmpty) {
+        offset++;
+      }
+    }
+    painter.dispose();
+    return rows;
+  }
+}
+
+Future<void> _font(String family, List<String> paths) async {
+  final loader = FontLoader(family);
+  for (final path in paths) {
+    loader.addFont(
+      Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+    );
+  }
+  await loader.load();
+}
+
+/// Places pictures side by side with transparent gaps.
+Future<void> _strip(List<String> paths, String out) async {
+  const gap = 60.0;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  var x = 0.0;
+  var height = 0;
+  for (final path in paths) {
+    final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
+    final image = (await codec.getNextFrame()).image;
+    canvas.drawImage(image, Offset(x, 0), Paint());
+    x += image.width + gap;
+    height = max(height, image.height);
+  }
+  final strip = await recorder.endRecording().toImage(
+    (x - gap).round(),
+    height,
+  );
+  final bytes = await strip.toByteData(format: ui.ImageByteFormat.png);
+  File(out).writeAsBytesSync(bytes!.buffer.asUint8List());
+}
+
+void main() {
+  testWidgets('export screens', (tester) async {
+    final flutter = Platform.environment['FLUTTER_ROOT']!;
+    await _font('Roboto', [
+      for (final w in ['Regular', 'Medium', 'Bold', 'Black'])
+        'assets/fonts/Roboto-$w.ttf',
+    ]);
+    await _font('MaterialIcons', [
+      '$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ]);
+    // An iPhone 15 Pro, with room for the status bar and home indicator.
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(_width * 2, _height * 2);
+    tester.view.padding = const FakeViewPadding(top: 118, bottom: 68);
+    tester.view.viewPadding = const FakeViewPadding(top: 118, bottom: 68);
+    addTearDown(tester.view.reset);
+
+    final library = realArt();
+    final art = <String, int>{};
+    final screens = <Map<String, Object?>>[];
+
+    for (final theme in ['light', 'dark']) {
+      Directory('docs/screenshots/$theme').createSync(recursive: true);
+      final colors = theme == 'dark' ? GameColors.dark : GameColors.light;
+
+      Future<void> start(Progress progress, {int seed = 4}) async {
+        final state = AppState(
+          dictionary: realDictionary,
+          art: library,
+          store: MemoryStore(),
+          progress: progress..theme = theme,
+          random: Random(seed),
+        );
+        // A new key forces a fresh navigator.
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: _boundary,
+            child: WordGameApp(key: UniqueKey(), state: state),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> capture(String id, String name) async {
+        // Lets ink splashes and tile animations finish.
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        final element = tester.element(find.byKey(_boundary));
+        final boundary = element.renderObject! as RenderRepaintBoundary;
+        final layers = _Exporter(boundary, library, art).walk(element);
+        screens.add({
+          'id': id,
+          'theme': theme,
+          'name': name,
+          'fill': _hex(colors.background),
+          'c': layers,
+        });
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('docs/screenshots/$theme/$id.png')
+              .writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+
+      Future<void> tapAll(List<int> picks) async {
+        for (final index in picks) {
+          await tester.tapAndSettle(Key('tile-$index'));
+        }
+      }
+
+      await start(Progress());
+      await capture('home', '01 Нүүр');
+      await tester.tapAndSettle(const Key('rules'));
+      await capture('rules', '16 Дүрэм');
+      await tester.tapAndSettle(const Key('back'));
+      await tester.tapAndSettle(const Key('settings'));
+      await capture('settings', '17 Тохиргоо');
+
+      await start(Progress());
+      await tester.tapAndSettle(const Key('play'));
+      await tester.tapAndSettle(const Key('book-chronicle'));
+      await capture('chronicle_map', '18 Нууц товчоо');
+      await tester.tapAndSettle(const Key('stage-101'));
+      await capture('chronicle_story', '19 Бүлгийн эхлэл');
+      await tester.tapAndSettle(const Key('story-skip'));
+      await capture('chronicle_obstacle', '20 Бүлгийн саад');
+      await reachBattle(tester);
+      await capture('chronicle_battle', '21 Бүлгийн сорилт');
+
+      await start(
+        Progress(gold: 140, owned: {'axe', 'cap'})
+          ..equip(itemById('axe'))
+          ..equip(itemById('cap')),
+      );
+      await tester.tapAndSettle(const Key('home-shop'));
+      await capture('shop', '14 Хэрэглэл');
+
+      Future<void> openStage() async {
+        await tester.tapAndSettle(const Key('stage-1'));
+        await tester.tapAndSettle(const Key('story-skip'));
+      }
+
+      // Find a game in which the second word finishes the wolf.
+      List<int> best() => bestPicks(
+        tester.widget<BattleView>(find.byType(BattleView)).battle,
+        realDictionary.common,
+      )!;
+      var seed = 0;
+      while (true) {
+        expect(++seed, lessThan(400), reason: 'no two-word victory found');
+        await start(Progress(), seed: seed);
+        await tester.tapAndSettle(const Key('play'));
+        await openStage();
+        await reachBattle(tester);
+        var words = 0;
+        while (words < 2 &&
+            find.byKey(const Key('continue')).evaluate().isEmpty) {
+          await tapAll(best());
+          await tester.tapAndSettle(const Key('attack'));
+          words++;
+        }
+        if (words == 2 && find.text('Ялалт!').evaluate().isNotEmpty) break;
+      }
+      await start(Progress(), seed: seed);
+      await tester.tapAndSettle(const Key('play'));
+      await capture('map', '02 Аяллын зам');
+      await tester.tapAndSettle(const Key('stage-1'));
+      await capture('story', '03 Үлгэр');
+      await tester.tapAndSettle(const Key('story-skip'));
+      await capture('obstacle', '04 Саад');
+      final run = tester.widget<ObstacleView>(find.byType(ObstacleView)).run;
+      await tapAll(picksFor(run.planted, visibleTiles(tester))!);
+      await capture('obstacle_word', '05 Саад · үг сонгосон');
+      await tester.tapAndSettle(const Key('attack'));
+      await capture('obstacle_solved', '06 Саад · давсан');
+
+      await reachBattle(tester);
+      await capture('battle', '07 Тулаан');
+      await tapAll(best());
+      await capture('battle_word', '08 Тулаан · үг сонгосон');
+      await tester.tapAndSettle(const Key('attack'));
+      await capture('battle_hit', '09 Тулаан · цохисон');
+      await tapAll(best());
+      await capture('battle_word2', '10 Тулаан · дараагийн үг');
+      await tester.tapAndSettle(const Key('attack'));
+      await capture('battle_won', '11 Тулаан · ялсан');
+      await tester.tapAndSettle(const Key('continue'));
+      await capture('outro', '12 Үлгэрийн төгсгөл');
+      for (var i = 1; i < stages.first.tale.outro.length; i++) {
+        await tester.tapAndSettle(const Key('story-next'));
+      }
+      await capture('outro_last', '12б Сургамжийн хуудас');
+      await tester.tapAndSettle(const Key('read-full'));
+      await capture('reader', '12в Бүтэн үлгэр');
+      await tester.tapAndSettle(const Key('back'));
+      await tester.tapAndSettle(const Key('story-skip'));
+      await capture('victory', '13 Ялалт');
+
+      await start(Progress());
+      await tester.tapAndSettle(const Key('play'));
+      await openStage();
+      await reachBattle(tester);
+      for (
+        var i = 0;
+        i < 80 && find.byKey(const Key('continue')).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.tapAndSettle(const Key('shuffle'));
+      }
+      await tester.tapAndSettle(const Key('continue'));
+      await capture('defeat', '15 Ялагдал');
+    }
+
+    await tester.runAsync(() async {
+      const groups = {
+        'journey': ['home', 'map', 'story', 'obstacle'],
+        'battle': ['battle_word', 'battle_won', 'outro', 'victory'],
+        'results': ['shop', 'defeat', 'rules', 'settings'],
+        'chronicle': [
+          'chronicle_map',
+          'chronicle_story',
+          'chronicle_obstacle',
+          'chronicle_battle',
+        ],
+      };
+      for (final theme in ['light', 'dark']) {
+        for (final group in groups.entries) {
+          await _strip([
+            for (final id in group.value) 'docs/screenshots/$theme/$id.png',
+          ], 'docs/screenshots/${theme}_${group.key}.png');
+        }
+      }
+    });
+
+    Map<String, String> hexes(Map<String, Color> colors) => {
+      for (final e in colors.entries) e.key: _hex(e.value),
+    };
+    final design = {
+      'width': _width,
+      'height': _height,
+      'colors': {
+        'light': hexes(GameColors.light.named),
+        'dark': hexes(GameColors.dark.named),
+        'fixed': hexes({
+          'parchment': AppColors.parchment,
+          'parchmentDark': AppColors.parchmentDark,
+          'ink': AppColors.ink,
+          'inkSoft': AppColors.inkSoft,
+          'red': AppColors.red,
+          'gold': AppColors.gold,
+          'goldLight': AppColors.goldLight,
+          'blue': AppColors.blue,
+          'green': AppColors.green,
+          'shield': AppColors.shield,
+          'tile': AppColors.tile,
+          'tileEdge': AppColors.tileEdge,
+          'rare': AppColors.rare,
+          'disabled': AppColors.disabled,
+          'cursed': AppColors.cursed,
+          'white': AppColors.white,
+        }),
+      },
+      'art': art.keys.toList(),
+      'screens': screens,
+    };
+    Directory('tool/figma').createSync(recursive: true);
+    File('tool/figma/design.json').writeAsStringSync(jsonEncode(design));
+  });
+}
