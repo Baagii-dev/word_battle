@@ -554,6 +554,8 @@ void main() {
       await capture('story', '03 Үлгэр');
       await tester.tapAndSettle(const Key('story-skip'));
       await capture('obstacle', '04 Саад');
+      await tester.tapAndSettle(const Key('cipher'));
+      await capture('obstacle_cipher', '04б Саад · шифр нээсэн');
       final run = tester.widget<ObstacleView>(find.byType(ObstacleView)).run;
       await tapAll(picksFor(run.planted, visibleTiles(tester))!);
       await capture('obstacle_word', '05 Саад · үг сонгосон');

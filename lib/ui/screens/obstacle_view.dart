@@ -17,6 +17,7 @@ class ObstacleView extends StatefulWidget {
     required this.title,
     required this.run,
     required this.gold,
+    required this.onSpend,
     required this.scene,
     required this.onDone,
   });
@@ -24,6 +25,9 @@ class ObstacleView extends StatefulWidget {
   final String title;
   final ObstacleRun run;
   final int gold;
+
+  /// Takes coins from the stage's purse; false if there are too few.
+  final bool Function(int amount) onSpend;
   final Scene scene;
   final VoidCallback onDone;
 
@@ -34,8 +38,19 @@ class ObstacleView extends StatefulWidget {
 class _ObstacleViewState extends State<ObstacleView> {
   final List<int> _picks = [];
   String? _error;
+  late int _gold = widget.gold;
 
   ObstacleRun get run => widget.run;
+
+  bool get _canOpenCipher => !run.cipherOpen && _gold >= cipherCost;
+
+  void _openCipher() {
+    if (!_canOpenCipher || !widget.onSpend(cipherCost)) return;
+    setState(() {
+      _gold -= cipherCost;
+      run.cipherOpen = true;
+    });
+  }
 
   void _tapTile(int index) {
     if (run.solved) return;
@@ -61,7 +76,7 @@ class _ObstacleViewState extends State<ObstacleView> {
     final obstacle = run.obstacle;
     final solved = run.solved;
     return GameScreen(
-      header: ScreenHeader(title: widget.title, gold: widget.gold),
+      header: ScreenHeader(title: widget.title, gold: _gold),
       children: [
         Expanded(
           child: Panel(
@@ -94,7 +109,7 @@ class _ObstacleViewState extends State<ObstacleView> {
                               style: textStyle(22, weight: FontWeight.w900),
                             ),
                             const SizedBox(height: 8),
-                            _Sentence(obstacle),
+                            _Sentence(obstacle, revealed: run.cipherOpen),
                           ],
                         ),
                         Padding(
@@ -128,6 +143,20 @@ class _ObstacleViewState extends State<ObstacleView> {
                                 15,
                                 weight: FontWeight.w700,
                                 color: context.colors.info,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: 230,
+                              child: GameButton(
+                                run.cipherOpen
+                                    ? 'Шифр нээгдсэн'
+                                    : 'Шифр · $cipherCost зоос',
+                                key: const Key('cipher'),
+                                kind: ButtonKind.gold,
+                                height: 40,
+                                fontSize: 14,
+                                onPressed: _canOpenCipher ? _openCipher : null,
                               ),
                             ),
                             if (run.hint != null) ...[
@@ -196,11 +225,13 @@ class _ObstacleViewState extends State<ObstacleView> {
   }
 }
 
-/// The tale's sentence; the word that clears this obstacle stands out.
+/// The tale's sentence. The player has to find the word that clears the
+/// obstacle in it; once the cipher is paid for, that word stands out.
 class _Sentence extends StatelessWidget {
-  const _Sentence(this.obstacle);
+  const _Sentence(this.obstacle, {required this.revealed});
 
   final Obstacle obstacle;
+  final bool revealed;
 
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -209,7 +240,7 @@ class _Sentence extends StatelessWidget {
         for (final part in obstacle.parts)
           TextSpan(
             text: part.text,
-            style: part.marked
+            style: revealed && part.marked
                 ? TextStyle(
                     fontWeight: FontWeight.w900,
                     color: context.colors.danger,

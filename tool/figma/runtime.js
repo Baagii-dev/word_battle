@@ -30,7 +30,8 @@ const FLOW = {
   chronicle_obstacle: { 'tile-*': 'chronicle_battle', back: 'chronicle_map' },
   chronicle_battle: { back: 'chronicle_map' },
   story: { 'story-next': 'obstacle', 'story-skip': 'obstacle', back: 'map' },
-  obstacle: { 'tile-*': 'obstacle_word', back: 'map' },
+  obstacle: { 'tile-*': 'obstacle_word', cipher: 'obstacle_cipher', back: 'map' },
+  obstacle_cipher: { 'tile-*': 'obstacle_word', back: 'map' },
   obstacle_word: { attack: 'obstacle_solved', clear: 'obstacle', back: 'map' },
   obstacle_solved: { continue: 'battle' },
   battle: { 'tile-*': 'battle_word', shuffle: 'defeat', back: 'map' },
@@ -48,7 +49,7 @@ const FLOW = {
 };
 
 const ORDER = [
-  'home', 'map', 'story', 'obstacle', 'obstacle_word', 'obstacle_solved',
+  'home', 'map', 'story', 'obstacle', 'obstacle_cipher', 'obstacle_word', 'obstacle_solved',
   'battle', 'battle_word', 'battle_hit', 'battle_word2', 'battle_won',
   'outro', 'outro_last', 'reader', 'victory', 'map_cleared', 'reader_map', 'shop', 'defeat', 'rules', 'settings',
   'chronicle_map', 'chronicle_story', 'chronicle_obstacle', 'chronicle_battle',
