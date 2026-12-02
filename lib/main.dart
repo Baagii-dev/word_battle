@@ -41,7 +41,7 @@ class _BootState extends State<_Boot> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'ҮГИЙН БААТАР',
+                  'ҮГИЙН ДОМОГ',
                   style: textStyle(
                     32,
                     weight: FontWeight.w900,

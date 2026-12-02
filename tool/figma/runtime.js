@@ -1,4 +1,4 @@
-// Builds the «Үгийн Баатар» screens in Figma from DESIGN (the layers exported
+// Builds the «Үгийн Домог» screens in Figma from DESIGN (the layers exported
 // from the running app) and connects them into a clickable prototype.
 // Edit this file or the app, then run: python3 tool/make_figma_plugin.py
 
@@ -215,12 +215,12 @@ function statusBar(frame, theme) {
 async function targetPage() {
   const current = figma.currentPage;
   if (current.children.length === 0) {
-    current.name = 'Үгийн Баатар прототип';
+    current.name = 'Үгийн Домог прототип';
     return { page: current, top: 0 };
   }
   try {
     const page = figma.createPage();
-    page.name = 'Үгийн Баатар прототип';
+    page.name = 'Үгийн Домог прототип';
     await figma.setCurrentPageAsync(page);
     return { page, top: 0 };
   } catch (error) {
@@ -298,7 +298,7 @@ async function main() {
   if (missing.length) warnings.push('Холбоогүй: ' + missing.join(', '));
   page.flowStartingPoints = themes.map((theme) => ({
     nodeId: frames[theme + '/home'].id,
-    name: 'Үгийн Баатар · ' + THEMES[theme],
+    name: 'Үгийн Домог · ' + THEMES[theme],
   }));
   figma.viewport.scrollAndZoomIntoView(Object.values(frames));
   const summary = Object.keys(frames).length + ' дэлгэц, ' + links + ' прототип холбоос үүслээ.';

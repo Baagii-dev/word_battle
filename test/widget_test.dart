@@ -68,7 +68,7 @@ void main() {
 
   testWidgets('home leads to the map, rules and shop', (tester) async {
     await start(tester);
-    expect(find.text('БААТАР'), findsOneWidget);
+    expect(find.text('ДОМОГ'), findsOneWidget);
     await tester.tapAndSettle(const Key('rules'));
     expect(find.text('Үг бүтээх'), findsOneWidget);
     await tester.tapAndSettle(const Key('back'));

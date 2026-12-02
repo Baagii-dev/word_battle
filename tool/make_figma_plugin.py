@@ -15,7 +15,7 @@ PLUGIN = ROOT / 'figma_plugin'
 SVG = ROOT / 'docs' / 'figma_svg'
 
 MANIFEST = {
-    'name': 'Үгийн Баатар — дизайн үүсгэгч',
+    'name': 'Үгийн Домог — дизайн үүсгэгч',
     'id': 'ugiin-baatar-design-builder',
     'api': '1.0.0',
     'main': 'code.js',

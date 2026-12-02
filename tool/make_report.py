@@ -173,7 +173,7 @@ def build_slides():
 
     # 1
     s = add(background='dk2')
-    s.box(0.8, 1.7, 7.6, 1.2, text('ҮГИЙН БААТАР', 54, 'accent6', bold=True))
+    s.box(0.8, 1.7, 7.6, 1.2, text('ҮГИЙН ДОМОГ', 54, 'accent6', bold=True))
     s.box(0.8, 3.0, 7.4, 1.0, text('Монгол үгийн тулаант адал явдалт тоглоом', 24, 'lt2'))
     s.box(0.8, 4.4, 7.4, 0.5, text('Төслийн тайлан · 2026.12.01 · Flutter', 16, 'lt1'))
     s.image(SHOTS / 'dark' / 'home.png', 9.3, 0.4, 6.7, 'Тоглоомын нүүр дэлгэц')
