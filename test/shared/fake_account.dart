@@ -67,11 +67,7 @@ class FakeCloud implements ProgressCloud {
   }
 
   @override
-  Future<void> write(
-    String uid,
-    String email,
-    Map<String, dynamic> progress,
-  ) async {
+  Future<void> write(String uid, Map<String, dynamic> progress) async {
     if (hang) return Completer<void>().future;
     if (offline) throw StateError('offline');
     docs[uid] = Map<String, dynamic>.from(progress);

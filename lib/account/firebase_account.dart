@@ -75,9 +75,9 @@ class FirebaseAuthService implements AuthService {
       AppUser(uid: user.uid, email: user.email ?? '');
 }
 
-/// One document per player: `users/{uid}` holds the email, the progress and
-/// the time of the last save. The security rules let a player reach only
-/// their own document.
+/// One document per player: `users/{uid}` holds the progress and the time of
+/// the last save. The email stays in Firebase Authentication only. The
+/// security rules let a player reach only their own document.
 class FirestoreProgressCloud implements ProgressCloud {
   FirestoreProgressCloud([FirebaseFirestore? db])
     : _db = db ?? FirebaseFirestore.instance;
@@ -94,10 +94,6 @@ class FirestoreProgressCloud implements ProgressCloud {
   }
 
   @override
-  Future<void> write(String uid, String email, Map<String, dynamic> progress) =>
-      _doc(uid).set({
-        'email': email,
-        'progress': progress,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+  Future<void> write(String uid, Map<String, dynamic> progress) => _doc(uid)
+      .set({'progress': progress, 'updatedAt': FieldValue.serverTimestamp()});
 }

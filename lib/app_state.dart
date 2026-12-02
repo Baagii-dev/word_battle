@@ -221,7 +221,7 @@ class AppState extends ChangeNotifier {
     final data = progress.toJson();
     _queue = _queue.then((_) async {
       try {
-        await cloud.write(who.uid, who.email, data).timeout(cloudWait);
+        await cloud.write(who.uid, data).timeout(cloudWait);
       } catch (error) {
         debugPrint('Could not save to the cloud: $error');
       }

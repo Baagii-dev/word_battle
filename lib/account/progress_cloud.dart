@@ -5,7 +5,7 @@ abstract class ProgressCloud {
   /// The saved progress of [uid], or null if there is none yet.
   Future<Map<String, dynamic>?> read(String uid);
 
-  Future<void> write(String uid, String email, Map<String, dynamic> progress);
+  Future<void> write(String uid, Map<String, dynamic> progress);
 }
 
 /// Used when there is no database: nothing is stored online.
@@ -16,11 +16,7 @@ class NoCloud implements ProgressCloud {
   Future<Map<String, dynamic>?> read(String uid) async => null;
 
   @override
-  Future<void> write(
-    String uid,
-    String email,
-    Map<String, dynamic> progress,
-  ) async {}
+  Future<void> write(String uid, Map<String, dynamic> progress) async {}
 }
 
 /// The progress of each account on this device, so play works offline and a
