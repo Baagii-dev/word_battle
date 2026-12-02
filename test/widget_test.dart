@@ -551,17 +551,18 @@ void main() {
     expect(state.progress.isUnlocked(stages[1]), isFalse);
   });
 
-  testWidgets('the theme button cycles and is remembered', (tester) async {
+  testWidgets('the theme button switches light and dark and is remembered', (
+    tester,
+  ) async {
     final store = MemoryStore();
     final state = await start(tester, store: store);
     Color background() =>
         Theme.of(tester.element(find.byKey(const Key('play'))))
             .scaffoldBackgroundColor;
 
-    expect(textOf(tester, 'theme-label'), 'Систем');
-    expect(background(), GameColors.light.background);
-    await tester.tapAndSettle(const Key('theme'));
+    // No choice yet: the app follows the phone (light here).
     expect(textOf(tester, 'theme-label'), 'Гэрэл');
+    expect(background(), GameColors.light.background);
     await tester.tapAndSettle(const Key('theme'));
     expect(textOf(tester, 'theme-label'), 'Харанхуй');
     expect(background(), GameColors.dark.background);
@@ -575,8 +576,13 @@ void main() {
     await state.reset();
     expect(state.themeMode, ThemeMode.dark);
 
+    // Only two modes: the next tap goes back to light, never to «Систем».
     await tester.tapAndSettle(const Key('theme'));
-    expect(textOf(tester, 'theme-label'), 'Систем');
+    expect(textOf(tester, 'theme-label'), 'Гэрэл');
+    expect(background(), GameColors.light.background);
+    await tester.tapAndSettle(const Key('theme'));
+    expect(textOf(tester, 'theme-label'), 'Харанхуй');
+    expect(find.text('Систем'), findsNothing);
   });
 
   testWidgets('«system» follows the phone', (tester) async {
@@ -587,6 +593,10 @@ void main() {
           .scaffoldBackgroundColor,
       GameColors.dark.background,
     );
+    expect(textOf(tester, 'theme-label'), 'Харанхуй');
+    // The first tap leaves the dark phone setting for light.
+    await tester.tapAndSettle(const Key('theme'));
+    expect(textOf(tester, 'theme-label'), 'Гэрэл');
   });
 
   // Any RenderFlex overflow fails these.

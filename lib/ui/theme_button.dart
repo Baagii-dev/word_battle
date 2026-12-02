@@ -1,17 +1,16 @@
-// Switches between the system, light and dark appearance.
+// Switches between the light and the dark appearance.
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import 'theme.dart';
 
 extension on ThemeMode {
-  (IconData, String) get look => switch (this) {
-    ThemeMode.system => (Icons.brightness_auto, 'Систем'),
-    ThemeMode.light => (Icons.light_mode, 'Гэрэл'),
-    ThemeMode.dark => (Icons.dark_mode, 'Харанхуй'),
-  };
+  (IconData, String) get look => this == ThemeMode.dark
+      ? (Icons.dark_mode, 'Харанхуй')
+      : (Icons.light_mode, 'Гэрэл');
 
-  ThemeMode get next => ThemeMode.values[(index + 1) % ThemeMode.values.length];
+  ThemeMode get next =>
+      this == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
 }
 
 class ThemeButton extends StatelessWidget {
@@ -20,7 +19,15 @@ class ThemeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final (icon, label) = state.themeMode.look;
+    // Until the player chooses, the app follows the phone; show what that is.
+    final shown = switch (state.themeMode) {
+      ThemeMode.system =>
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
+      final chosen => chosen,
+    };
+    final (icon, label) = shown.look;
     final colors = context.colors;
     return Semantics(
       button: true,
@@ -32,7 +39,7 @@ class ThemeButton extends StatelessWidget {
         child: InkWell(
           key: const Key('theme'),
           borderRadius: BorderRadius.circular(22),
-          onTap: () => state.setThemeMode(state.themeMode.next),
+          onTap: () => state.setThemeMode(shown.next),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
