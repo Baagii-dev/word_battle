@@ -30,6 +30,7 @@ flutter test integration_test -d <төхөөрөмжийн id>
 | [docs/togloomiin_durem.md](docs/togloomiin_durem.md) | Тоглоомын дүрэм (код үүнийг дагана) |
 | [docs/ugiin_baatar_tailan.pptx](docs/ugiin_baatar_tailan.pptx) | Төслийн тайлан |
 | [figma_plugin/README.md](figma_plugin/README.md) | Figma дизайн, прототип импортлох заавар |
+| [figma_slides_plugin/README.md](figma_slides_plugin/README.md) | Бие даалтын илтгэлийг Figma дээр үүсгэх заавар (`tool/make_slides.py`) |
 
 Апп өөрчлөгдсөний дараа дизайн, тайланг дахин үүсгэнэ:
 

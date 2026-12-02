@@ -1,0 +1,16 @@
+{
+  "name": "Үгийн Баатар — илтгэл үүсгэгч",
+  "id": "ugiin-baatar-slides-builder",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma",
+    "slides"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}
