@@ -218,6 +218,7 @@ class Item {
     this.strength = 0,
     this.defense = 0,
     this.luck = 0,
+    this.premium = false,
   });
 
   final String id;
@@ -228,6 +229,10 @@ class Item {
   final int strength;
   final int defense;
   final int luck;
+
+  /// The strongest gear: costs a lot, is never a stage reward, and only
+  /// players who are signed in see it in the shop.
+  final bool premium;
 
   String get bonusText => [
     if (strength > 0) 'Хүч +$strength',

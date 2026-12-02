@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Kotlin compiler session files (build artefacts)
+/android/.kotlin/
+
+# Firebase app configuration, created by `flutterfire configure`.
+# Not committed: GitHub flags the API keys in them as leaked secrets.
+/lib/firebase_options.dart
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+/firebase_options.dart
+/*.log

@@ -7,6 +7,7 @@ import '../../game/models.dart';
 import '../svg_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'auth_screen.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -69,11 +70,15 @@ class _ShopScreenState extends State<ShopScreen> {
         Expanded(
           child: ListView(
             children: [
-              for (final item in items.where((i) => i.slot == _slot))
+              for (final item in items.where(
+                (i) => i.slot == _slot && state.canSee(i),
+              ))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _itemCard(state, item),
                 ),
+              // Guests are not told what is there, only that something is.
+              if (state.hidesPremium(_slot)) _signInBanner(),
             ],
           ),
         ),
@@ -86,8 +91,12 @@ class _ShopScreenState extends State<ShopScreen> {
     final owned = progress.owned.contains(item.id);
     final worn = progress.equipped[item.slot] == item.id;
     return Panel(
-      border: worn ? AppColors.green : context.colors.panelBorder,
-      borderWidth: worn ? 3 : 1.5,
+      border: worn
+          ? AppColors.green
+          : item.premium
+          ? AppColors.gold
+          : context.colors.panelBorder,
+      borderWidth: worn || item.premium ? 3 : 1.5,
       padding: const EdgeInsets.all(8),
       child: Row(
         children: [
@@ -97,7 +106,21 @@ class _ShopScreenState extends State<ShopScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, style: textStyle(16, weight: FontWeight.w700)),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle(16, weight: FontWeight.w700),
+                      ),
+                    ),
+                    if (item.premium) ...[
+                      const SizedBox(width: 6),
+                      const StatusBadge('Онцгой', AppColors.red),
+                    ],
+                  ],
+                ),
                 Text(
                   item.bonusText,
                   style: textStyle(13, color: context.colors.textMuted),
@@ -118,14 +141,14 @@ class _ShopScreenState extends State<ShopScreen> {
               height: 44,
               fontSize: 14,
               kind: owned ? ButtonKind.secondary : ButtonKind.primary,
-              onPressed: !owned && !progress.canBuy(item)
+              onPressed: !owned && !state.canBuy(item)
                   ? null
                   : () {
                       if (worn) {
                         progress.unequip(item.slot);
                       } else if (owned) {
                         progress.equip(item);
-                      } else {
+                      } else if (state.canBuy(item)) {
                         progress.buy(item);
                       }
                       state.commit();
@@ -136,6 +159,45 @@ class _ShopScreenState extends State<ShopScreen> {
       ),
     );
   }
+
+  Widget _signInBanner() => Panel(
+    key: const Key('premium-locked'),
+    border: AppColors.gold,
+    borderWidth: 3,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.lock, size: 20, color: context.colors.deepAccent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Илүү хүчтэй хэрэглэл',
+                style: textStyle(16, weight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Нэвтэрсэн хэрэглэгчдэд л харагдана.',
+          style: textStyle(13, color: context.colors.textMuted),
+        ),
+        const SizedBox(height: 10),
+        GameButton(
+          'Нэвтрэх',
+          key: const Key('shop-sign-in'),
+          kind: ButtonKind.gold,
+          height: 44,
+          fontSize: 14,
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const AuthScreen())),
+        ),
+      ],
+    ),
+  );
 
   Widget _stat(String label, int value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 3),

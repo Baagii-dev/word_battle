@@ -12,6 +12,34 @@ flutter pub get
 flutter run
 ```
 
+## Бүртгэл ба Firebase
+
+Имэйлээр нэвтэрч, онцгой хэрэглэлийг нээнэ; ахиц нь Cloud Firestore-д
+хадгалагдана (дэлгэрэнгүй: [docs/togloomiin_durem.md § 10a](docs/togloomiin_durem.md)).
+Firebase төсөл: `word-battle-b52f1`. Дүрмийг шинэчлэх:
+
+```bash
+firebase deploy --only firestore
+```
+
+**Анх удаа ажиллуулахад:** Firebase-ийн тохиргооны файлууд
+(`lib/firebase_options.dart`, `android/app/google-services.json`,
+`ios/Runner/GoogleService-Info.plist`) repo-д **байхгүй** (`.gitignore`-д). Эдгээргүйгээр
+`flutter run`, `flutter analyze` алдаа өгнө. Нэг удаа үүсгэнэ (Firebase төслийн
+гишүүн байх шаардлагатай):
+
+```bash
+dart pub global activate flutterfire_cli
+flutterfire configure --project=word-battle-b52f1 --platforms=android,ios --android-package-name=com.example.word_game --ios-bundle-id=com.example.wordGame --yes
+```
+
+Төсөлд хүрэлгүй локал emulator-оор туршихад:
+
+```bash
+firebase emulators:start --only auth,firestore
+flutter run --dart-define=FIREBASE_EMULATOR=localhost
+```
+
 ## Шалгах
 
 ```bash
@@ -53,7 +81,8 @@ python3 tool/import_tales.py ../word_battle/assets/data/stories.json
 |---|---|
 | `lib/game/` | Цэвэр Dart дүрэм: тавцан, гэмтэл, тулаан, саад, ахиц. Дайсан, үе, хэрэглэл `data.dart`-д, үлгэр `tales.dart`-д |
 | `lib/ui/` | Дэлгэц, компонент, өнгө (`theme.dart`), SVG зурагч |
-| `lib/app_state.dart` | Ачаалах, ахиц ба горим хадгалах |
+| `lib/app_state.dart` | Ачаалах, ахиц ба горим хадгалах, бүртгэл ба онлайн синк |
+| `lib/account/` | Нэвтрэх (`AuthService`), онлайн хадгалалт (`ProgressCloud`); Firebase хэрэгжилт `firebase_account.dart`-д |
 | `assets/` | Үгийн сан, зураг, фонт |
 | `tool/` | Үгийн сан, зураг, апп-ын дүрс, Figma плагин, тайлан үүсгэх скрипт |
 

@@ -1,9 +1,11 @@
 // Figma screen «01 Нүүр».
 import 'package:flutter/material.dart';
 
+import '../../app_state.dart';
 import '../theme.dart';
 import '../theme_button.dart';
 import '../widgets.dart';
+import 'auth_screen.dart';
 import 'map_screen.dart';
 import 'rules_screen.dart';
 import 'settings_screen.dart';
@@ -31,6 +33,25 @@ class HomeScreen extends StatelessWidget {
                 radius: 20,
                 backgroundColor: context.colors.deep,
                 child: Icon(Icons.settings, color: context.colors.deepAccent),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            button: true,
+            label: 'Бүртгэл',
+            child: InkResponse(
+              key: const Key('account-home'),
+              onTap: () => _open(context, const AuthScreen()),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: context.colors.deep,
+                child: Icon(
+                  AppScope.of(context).signedIn
+                      ? Icons.account_circle
+                      : Icons.person_outline,
+                  color: context.colors.deepAccent,
+                ),
               ),
             ),
           ),

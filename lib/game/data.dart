@@ -258,7 +258,6 @@ final stages = <Stage>[
       _obstacle(tale5, 'ХОР', 'Мангас харуул', 'mangas'),
       const BattleStep(lobsogoldoi),
     ],
-    rewardItemId: 'sword',
   ),
 ];
 
@@ -375,32 +374,18 @@ final chronicle = <Stage>[
     ('АРАВ', 'Аравтын ёс', 'arrows'),
     ('ЭЭЛЖ', 'Өдрийн торгууд', 'shield'),
   ], drowsiness),
-  _chapter(
-    10,
-    chapter10,
-    Scene.winter,
-    [
-      ('ҮҮЛ', 'Үүлэрхэг шөнө', 'cloud'),
-      ('ХУЯГ', 'Зэвсгийн сан', 'armor'),
-      ('МӨС', 'Идүүдийн элч', 'ice_wall'),
-      ('БУЛГА', 'Ойн бэлэг', 'sable'),
-    ],
-    forestMist,
-    rewardItemId: 'mail',
-  ),
-  _chapter(
-    11,
-    chapter11,
-    Scene.desert,
-    [
-      ('ДАВАА', 'Үнэгэн хөтөл', 'cliff'),
-      ('ХААЛГА', 'Цавчаал боомт', 'door'),
-      ('ЭЛЧ', 'Элчийн хэрэг', 'scroll'),
-      ('МӨРӨН', 'Умардын аян', 'boat_river'),
-    ],
-    farDesert,
-    rewardItemId: 'snuff',
-  ),
+  _chapter(10, chapter10, Scene.winter, [
+    ('ҮҮЛ', 'Үүлэрхэг шөнө', 'cloud'),
+    ('ХУЯГ', 'Зэвсгийн сан', 'armor'),
+    ('МӨС', 'Идүүдийн элч', 'ice_wall'),
+    ('БУЛГА', 'Ойн бэлэг', 'sable'),
+  ], forestMist),
+  _chapter(11, chapter11, Scene.desert, [
+    ('ДАВАА', 'Үнэгэн хөтөл', 'cliff'),
+    ('ХААЛГА', 'Цавчаал боомт', 'door'),
+    ('ЭЛЧ', 'Элчийн хэрэг', 'scroll'),
+    ('МӨРӨН', 'Умардын аян', 'boat_river'),
+  ], farDesert),
   _chapter(12, chapter12, Scene.steppe, [
     ('ХУЛАН', 'Тангудын зам', 'wild_ass'),
     ('ӨРТӨӨ', 'Тал нутгийн зам', 'ger'),
@@ -439,9 +424,10 @@ const items = <Item>[
     id: 'sword',
     name: 'Илд',
     slot: Slot.weapon,
-    price: 120,
+    price: 300,
     art: 'gear_sword',
     strength: 3,
+    premium: true,
   ),
   Item(
     id: 'cap',
@@ -471,9 +457,10 @@ const items = <Item>[
     id: 'mail',
     name: 'Хөө хуяг',
     slot: Slot.armor,
-    price: 80,
+    price: 250,
     art: 'gear_mail',
     defense: 3,
+    premium: true,
   ),
   Item(
     id: 'boots',
@@ -496,9 +483,10 @@ const items = <Item>[
     id: 'snuff',
     name: 'Хөөрөг',
     slot: Slot.charm,
-    price: 50,
+    price: 200,
     art: 'gear_charm',
     luck: 3,
+    premium: true,
   ),
 ];
 

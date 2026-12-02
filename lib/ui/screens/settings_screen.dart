@@ -5,6 +5,7 @@ import '../../app_state.dart';
 import '../theme.dart';
 import '../theme_button.dart';
 import '../widgets.dart';
+import 'auth_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -92,6 +93,45 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Expanded(child: _ThemeLabel()),
               ThemeButton(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Бүртгэл',
+                      style: textStyle(17, weight: FontWeight.w700),
+                    ),
+                    Text(
+                      state.user?.email ?? 'Нэвтрээгүй (зочин)',
+                      key: const Key('account-status'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyle(13, color: context.colors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 120,
+                child: GameButton(
+                  state.signedIn ? 'Бүртгэл' : 'Нэвтрэх',
+                  key: const Key('account'),
+                  kind: state.signedIn ? ButtonKind.secondary : ButtonKind.gold,
+                  height: 44,
+                  fontSize: 14,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

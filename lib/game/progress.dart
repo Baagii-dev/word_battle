@@ -19,12 +19,17 @@ class Progress {
     this.theme = 'system',
     this.sound = true,
     this.haptics = true,
+    this.savedAt = 0,
   }) : owned = owned ?? {},
        equipped = equipped ?? {},
        cleared = cleared ?? {};
 
   int gold;
   int xp;
+
+  /// When this was last saved (milliseconds since 1970). The newer of the
+  /// device copy and the cloud copy wins.
+  int savedAt;
   final Set<String> owned;
   final Map<Slot, String> equipped;
   final Set<int> cleared;
@@ -79,6 +84,7 @@ class Progress {
     'theme': theme,
     'sound': sound,
     'haptics': haptics,
+    'savedAt': savedAt,
   };
 
   /// Restores a save, skipping anything this version no longer knows.
@@ -101,6 +107,7 @@ class Progress {
       theme: json['theme'] as String? ?? 'system',
       sound: json['sound'] as bool? ?? true,
       haptics: json['haptics'] as bool? ?? true,
+      savedAt: max(0, json['savedAt'] as int? ?? 0),
     );
   }
 }

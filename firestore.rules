@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// One document per player: users/{uid}. Only that signed-in player can read or
+// write it, and only in the shape the app saves. Everything else is closed.
+//
+// Note: gold and owned items are written by the app itself, so this protects
+// players from each other, not from someone editing their own save.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'progress', 'updatedAt'])
+        && request.resource.data.progress is map
+        && request.resource.data.progress.gold is int
+        && request.resource.data.progress.gold >= 0
+        && request.resource.data.progress.xp is int
+        && request.resource.data.progress.xp >= 0;
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
