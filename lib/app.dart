@@ -19,7 +19,7 @@ class WordGameApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: state,
         builder: (context, home) => MaterialApp(
-          title: 'Үгийн Баатар',
+          title: 'Үгийн Домог',
           debugShowCheckedModeBanner: false,
           theme: appTheme(Brightness.light),
           darkTheme: appTheme(Brightness.dark),

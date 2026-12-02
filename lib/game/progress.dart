@@ -149,6 +149,13 @@ class StageRun {
     stepIndex++;
   }
 
+  /// Pays for something inside the stage; false if the purse is too small.
+  bool spendGold(int amount) {
+    if (amount > gold) return false;
+    gold -= amount;
+    return true;
+  }
+
   /// [goldLeft] is the battle's purse, [bonusGold] what was earned inside it.
   void completeBattle({
     required int heroHp,

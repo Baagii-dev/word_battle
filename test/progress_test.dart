@@ -147,6 +147,21 @@ void main() {
     expect(p.equipped, isEmpty);
   });
 
+  test('the cipher is paid for from the stage purse and kept on a win', () {
+    final progress = Progress(gold: 12);
+    final run = StageRun(stages.first, progress);
+    expect(run.spendGold(cipherCost), isTrue);
+    expect(run.gold, 7);
+    expect(run.spendGold(cipherCost), isTrue);
+    expect(run.spendGold(cipherCost), isFalse, reason: 'only 2 coins left');
+    expect(run.gold, 2);
+    expect(progress.gold, 12, reason: 'nothing is saved before the win');
+    walkPath(run);
+    run.completeBattle(heroHp: 10, goldLeft: run.gold);
+    run.complete();
+    expect(progress.gold, 2 + 4 * obstacleGold + 20);
+  });
+
   test('obstacle: wrong words are free and hints appear', () {
     final run = ObstacleRun(
       obstacle: (stages[3].steps[1] as ObstacleStep).obstacle,

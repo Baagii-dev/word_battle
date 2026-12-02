@@ -57,6 +57,7 @@ class _StageScreenState extends State<StageScreen> {
           key: key,
           title: title,
           gold: _run.gold,
+          onSpend: _run.spendGold,
           scene: stage.scene,
           run: ObstacleRun(
             obstacle: obstacle,

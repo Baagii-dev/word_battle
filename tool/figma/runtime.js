@@ -1,4 +1,4 @@
-// Builds the «Үгийн Баатар» screens in Figma from DESIGN (the layers exported
+// Builds the «Үгийн Домог» screens in Figma from DESIGN (the layers exported
 // from the running app) and connects them into a clickable prototype.
 // Edit this file or the app, then run: python3 tool/make_figma_plugin.py
 
@@ -30,7 +30,8 @@ const FLOW = {
   chronicle_obstacle: { 'tile-*': 'chronicle_battle', back: 'chronicle_map' },
   chronicle_battle: { back: 'chronicle_map' },
   story: { 'story-next': 'obstacle', 'story-skip': 'obstacle', back: 'map' },
-  obstacle: { 'tile-*': 'obstacle_word', back: 'map' },
+  obstacle: { 'tile-*': 'obstacle_word', cipher: 'obstacle_cipher', back: 'map' },
+  obstacle_cipher: { 'tile-*': 'obstacle_word', back: 'map' },
   obstacle_word: { attack: 'obstacle_solved', clear: 'obstacle', back: 'map' },
   obstacle_solved: { continue: 'battle' },
   battle: { 'tile-*': 'battle_word', shuffle: 'defeat', back: 'map' },
@@ -48,7 +49,7 @@ const FLOW = {
 };
 
 const ORDER = [
-  'home', 'map', 'story', 'obstacle', 'obstacle_word', 'obstacle_solved',
+  'home', 'map', 'story', 'obstacle', 'obstacle_cipher', 'obstacle_word', 'obstacle_solved',
   'battle', 'battle_word', 'battle_hit', 'battle_word2', 'battle_won',
   'outro', 'outro_last', 'reader', 'victory', 'map_cleared', 'reader_map', 'shop', 'defeat', 'rules', 'settings',
   'chronicle_map', 'chronicle_story', 'chronicle_obstacle', 'chronicle_battle',
@@ -214,12 +215,12 @@ function statusBar(frame, theme) {
 async function targetPage() {
   const current = figma.currentPage;
   if (current.children.length === 0) {
-    current.name = 'Үгийн Баатар прототип';
+    current.name = 'Үгийн Домог прототип';
     return { page: current, top: 0 };
   }
   try {
     const page = figma.createPage();
-    page.name = 'Үгийн Баатар прототип';
+    page.name = 'Үгийн Домог прототип';
     await figma.setCurrentPageAsync(page);
     return { page, top: 0 };
   } catch (error) {
@@ -297,7 +298,7 @@ async function main() {
   if (missing.length) warnings.push('Холбоогүй: ' + missing.join(', '));
   page.flowStartingPoints = themes.map((theme) => ({
     nodeId: frames[theme + '/home'].id,
-    name: 'Үгийн Баатар · ' + THEMES[theme],
+    name: 'Үгийн Домог · ' + THEMES[theme],
   }));
   figma.viewport.scrollAndZoomIntoView(Object.values(frames));
   const summary = Object.keys(frames).length + ' дэлгэц, ' + links + ' прототип холбоос үүслээ.';

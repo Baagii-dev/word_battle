@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../game/battle.dart';
 import '../../game/letters.dart';
 import '../../game/models.dart';
+import '../../game/obstacle_run.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -51,7 +52,8 @@ class RulesScreen extends StatelessWidget {
       (
         'Саад ба босс',
         [
-          'Үлгэрийн өгүүлбэрт тодруулсан үгээр саадыг даван туулна.',
+          'Саад бүрийн өгүүлбэрээс тохирох үгийг өөрөө олж, нүднүүдээс эвлүүлнэ.',
+          '«Шифр» ($cipherCost зоос) хариу үгийг өгүүлбэр дээр тодруулна.',
           'Алдахад шийтгэлгүй; 3 алдааны дараа сануулна.',
           'Эр үг: А О У Я Ё Ы орсон, Э Ө Ү Е ороогүй үг.',
           'Лобсоголдой, Мартагдал зөвхөн 5 ба түүнээс дээш үсэгтэй үгэнд ялагдана.',

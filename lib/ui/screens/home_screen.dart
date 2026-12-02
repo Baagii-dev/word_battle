@@ -49,17 +49,19 @@ class HomeScreen extends StatelessWidget {
                 Text(
                   'ҮГИЙН',
                   style: textStyle(
-                    44,
+                    64,
                     weight: FontWeight.w900,
                     color: context.colors.title,
+                    height: 1,
                   ),
                 ),
                 Text(
-                  'БААТАР',
+                  'ДОМОГ',
                   style: textStyle(
-                    56,
+                    58,
                     weight: FontWeight.w900,
-                    color: context.colors.onBackground,
+                    color: context.colors.title,
+                    height: 1,
                   ),
                 ),
                 Text(
@@ -86,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final (i, letter) in 'БААТАР'.split('').indexed)
+                    for (final (i, letter) in 'ДОМОГ'.split('').indexed)
                       Padding(
                         padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
                         child: LetterTile(letter, size: 48),

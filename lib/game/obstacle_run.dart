@@ -7,6 +7,9 @@ import 'models.dart';
 const firstHintAfter = 3;
 const fullHintAfter = 6;
 
+/// Coins that make the sentence show which of its words clears the obstacle.
+const cipherCost = 5;
+
 class ObstacleRun {
   ObstacleRun({
     required this.obstacle,
@@ -26,6 +29,9 @@ class ObstacleRun {
   late final List<Tile> board;
   int wrongAttempts = 0;
   String? solvedWith;
+
+  /// Whether the sentence has been paid to show its answer.
+  bool cipherOpen = false;
 
   bool get solved => solvedWith != null;
 

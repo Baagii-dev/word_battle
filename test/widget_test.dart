@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:word_game/app.dart';
 import 'package:word_game/app_state.dart';
 import 'package:word_game/game/data.dart';
+import 'package:word_game/game/obstacle_run.dart';
 import 'package:word_game/game/progress.dart';
 import 'package:word_game/ui/theme.dart';
 
@@ -67,7 +68,7 @@ void main() {
 
   testWidgets('home leads to the map, rules and shop', (tester) async {
     await start(tester);
-    expect(find.text('БААТАР'), findsOneWidget);
+    expect(find.text('ДОМОГ'), findsOneWidget);
     await tester.tapAndSettle(const Key('rules'));
     expect(find.text('Үг бүтээх'), findsOneWidget);
     await tester.tapAndSettle(const Key('back'));
@@ -195,6 +196,57 @@ void main() {
     }
     expect(find.text('Өндөр хад'), findsOneWidget);
     expect(find.byKey(const Key('sentence')), findsOneWidget);
+  });
+
+  /// The words of the obstacle's sentence that are drawn in bold.
+  List<String> highlighted(WidgetTester tester) {
+    final rich = tester.widget<RichText>(
+      find.descendant(
+        of: find.byKey(const Key('sentence')),
+        matching: find.byType(RichText),
+      ),
+    );
+    final words = <String>[];
+    rich.text.visitChildren((span) {
+      if (span is TextSpan && span.style?.fontWeight == FontWeight.w900) {
+        words.add(span.text!);
+      }
+      return true;
+    });
+    return words;
+  }
+
+  testWidgets('the cipher shows the answer in the sentence for coins', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.tapAndSettle(const Key('play'));
+    await tester.tapAndSettle(const Key('stage-1'));
+    await tester.tapAndSettle(const Key('story-skip'));
+    // The player has to find the word in the plain sentence.
+    expect(find.text('30'), findsOneWidget);
+    expect(highlighted(tester), isEmpty);
+    expect(find.text('Шифр · $cipherCost зоос'), findsOneWidget);
+    await tester.tapAndSettle(const Key('cipher'));
+    expect(highlighted(tester), ['алх']);
+    expect(find.text('${30 - cipherCost}'), findsOneWidget);
+    // It is paid for once.
+    expect(find.text('Шифр нээгдсэн'), findsOneWidget);
+    await tester.tapAndSettle(const Key('cipher'));
+    expect(find.text('${30 - cipherCost}'), findsOneWidget);
+    // The word is still built from the tiles.
+    await solveObstacle(tester);
+    expect(find.text('Саадыг давлаа!'), findsOneWidget);
+  });
+
+  testWidgets('without coins the cipher stays closed', (tester) async {
+    await start(tester, progress: Progress(gold: cipherCost - 1));
+    await tester.tapAndSettle(const Key('play'));
+    await tester.tapAndSettle(const Key('stage-1'));
+    await tester.tapAndSettle(const Key('story-skip'));
+    await tester.tapAndSettle(const Key('cipher'));
+    expect(highlighted(tester), isEmpty);
+    expect(find.text('${cipherCost - 1}'), findsOneWidget);
   });
 
   testWidgets('the closing pages end with the moral; the win is kept', (

@@ -195,9 +195,9 @@ const texts = (node) => (node.type === 'TEXT' ? [node] : node.children.flatMap(t
     // The sections the assignment lists, in this order.
     const all = slides.map((s) => texts(s).map((t) => t.characters).join('\n'));
     let at = -1;
-    for (const section of ['ҮГИЙН БААТАР', 'Зорилго', 'Зорилт', 'Онолын судалгаа',
+    for (const section of ['ҮГИЙН ДОМОГ', 'Зорилго', 'Зорилт', 'Онолын судалгаа',
       'Ижил төстэй систем', 'Дүгнэлт', 'Ашигласан материал']) {
-      const found = all.findIndex((t, i) => i > at && t.split('\n')[0 + (section === 'ҮГИЙН БААТАР' ? 2 : 0)].startsWith(section));
+      const found = all.findIndex((t, i) => i > at && t.split('\n')[0 + (section === 'ҮГИЙН ДОМОГ' ? 2 : 0)].startsWith(section));
       assert(found > at, 'section missing or out of order: ' + section);
       at = found;
     }
