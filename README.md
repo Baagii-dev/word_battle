@@ -55,7 +55,7 @@ python3 tool/import_tales.py ../word_battle/assets/data/stories.json
 | `lib/ui/` | Дэлгэц, компонент, өнгө (`theme.dart`), SVG зурагч |
 | `lib/app_state.dart` | Ачаалах, ахиц ба горим хадгалах |
 | `assets/` | Үгийн сан, зураг, фонт |
-| `tool/` | Үгийн сан, зураг, Figma плагин, тайлан үүсгэх скрипт |
+| `tool/` | Үгийн сан, зураг, апп-ын дүрс, Figma плагин, тайлан үүсгэх скрипт |
 
 ## Лиценз
 
