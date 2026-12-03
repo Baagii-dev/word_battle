@@ -9,7 +9,6 @@ import 'account/firebase_account.dart';
 import 'account/progress_cloud.dart';
 import 'app.dart';
 import 'app_state.dart';
-import 'firebase_options.dart';
 import 'ui/theme.dart';
 
 /// Run with `--dart-define=FIREBASE_EMULATOR=localhost` to talk to the local
@@ -22,9 +21,7 @@ const _emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR');
 /// everyone is a guest.
 Future<(AuthService, ProgressCloud)> _connect() async {
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    await Firebase.initializeApp();
     if (_emulatorHost.isNotEmpty) {
       await FirebaseAuth.instance.useAuthEmulator(_emulatorHost, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(_emulatorHost, 8080);
