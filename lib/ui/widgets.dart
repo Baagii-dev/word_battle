@@ -166,12 +166,35 @@ enum ButtonKind {
   secondary,
   gold;
 
-  (Color, Color) colors(GameColors theme) => switch (this) {
-    ButtonKind.primary => (AppColors.red, AppColors.white),
-    ButtonKind.secondary => (theme.panel, theme.text),
-    ButtonKind.gold => (AppColors.gold, AppColors.ink),
+  /// Face, label, the darker lip under the face, and an outline if any.
+  (Color, Color, Color, Color?) colors(GameColors theme) => switch (this) {
+    ButtonKind.primary => (
+      AppColors.red,
+      AppColors.white,
+      const Color(0xFF8A2C1C),
+      null,
+    ),
+    ButtonKind.secondary => (
+      theme.panel,
+      theme.text,
+      theme.panelBorder,
+      theme.panelBorder,
+    ),
+    ButtonKind.gold => (
+      AppColors.gold,
+      AppColors.ink,
+      AppColors.tileEdge,
+      null,
+    ),
   };
 }
+
+/// A pressed-in look shared by every disabled button: flat, no lip.
+(Color, Color, Color) disabledButtonColors(GameColors theme) => (
+  theme.panelAlt,
+  theme.textMuted,
+  theme.panelBorder.withValues(alpha: 0.45),
+);
 
 class GameButton extends StatelessWidget {
   const GameButton(
@@ -192,30 +215,54 @@ class GameButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    const lipHeight = 3.0;
     final radius = BorderRadius.circular(14);
-    final (background, foreground) = kind.colors(context.colors);
+    final Color face, ink, lip;
+    final Color? outline;
+    if (enabled) {
+      (face, ink, lip, outline) = kind.colors(context.colors);
+    } else {
+      (face, ink, outline) = disabledButtonColors(context.colors);
+      lip = face;
+    }
     return Semantics(
       button: true,
       enabled: enabled,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.colors.buttonEdge,
-          borderRadius: radius,
-        ),
-        child: Padding(
-          // The darker lip under the button.
-          padding: const EdgeInsets.fromLTRB(1.5, 1.5, 1.5, 4),
-          child: Material(
-            color: enabled ? background : AppColors.disabled,
-            borderRadius: BorderRadius.circular(12.5),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12.5),
-              onTap: onPressed,
-              child: SizedBox(
-                height: height - 5.5,
+      // The face sits on a lip of its own darker shade; the gap shrinks to
+      // nothing when the button is disabled, so it looks pressed in.
+      child: Container(
+        height: height,
+        padding: EdgeInsets.only(top: enabled ? 0 : lipHeight),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: lip,
+            borderRadius: radius,
+            boxShadow: enabled
+                ? const [
+                    BoxShadow(
+                      color: Color(0x22000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: enabled ? lipHeight : 0),
+            child: Material(
+              color: face,
+              shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side: outline == null
+                    ? BorderSide.none
+                    : BorderSide(color: outline, width: 1.5),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onPressed,
                 child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -223,7 +270,7 @@ class GameButton extends StatelessWidget {
                         style: textStyle(
                           fontSize,
                           weight: FontWeight.w700,
-                          color: enabled ? foreground : AppColors.ink,
+                          color: ink,
                         ),
                       ),
                     ),

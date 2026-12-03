@@ -859,13 +859,14 @@ class _StrikeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final radius = BorderRadius.circular(16);
+    final (offFace, offInk, offEdge) = disabledButtonColors(context.colors);
     return Semantics(
       button: true,
       enabled: enabled,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          color: enabled ? null : AppColors.disabled,
+          color: enabled ? null : offFace,
           gradient: enabled
               ? const LinearGradient(
                   begin: Alignment.topCenter,
@@ -893,10 +894,8 @@ class _StrikeButton extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: radius,
                 border: Border.all(
-                  color: enabled
-                      ? AppColors.goldLight
-                      : context.colors.buttonEdge,
-                  width: 2,
+                  color: enabled ? AppColors.goldLight : offEdge,
+                  width: enabled ? 2 : 1.5,
                 ),
               ),
               child: FittedBox(
@@ -906,7 +905,7 @@ class _StrikeButton extends StatelessWidget {
                   style: textStyle(
                     19,
                     weight: FontWeight.w900,
-                    color: enabled ? _cream : AppColors.ink,
+                    color: enabled ? _cream : offInk,
                   ).copyWith(letterSpacing: 2),
                 ),
               ),

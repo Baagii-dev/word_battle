@@ -221,7 +221,10 @@ class _Exporter {
     if (gradient is LinearGradient) {
       node['grad'] = [
         for (var i = 0; i < gradient.colors.length; i++)
-          [gradient.stops![i], _hex(gradient.colors[i])],
+          [
+            gradient.stops?[i] ?? i / max(1, gradient.colors.length - 1),
+            _hex(gradient.colors[i]),
+          ],
       ];
     }
     final border = decoration.border;
@@ -253,7 +256,20 @@ class _Exporter {
     if (content.isEmpty) return const [];
     final full = _rect(render);
     final scale = full.height / render.size.height;
-    final color = _hex(style.color!);
+    // A Text.rich may colour only its runs: take the first run's colour.
+    Color? runColor(InlineSpan span) {
+      if (span.style?.color case final c?) return c;
+      // An outline drawn with a stroke paint.
+      if (span.style?.foreground?.color case final c?) return c;
+      if (span is TextSpan) {
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          if (runColor(child) case final c?) return c;
+        }
+      }
+      return null;
+    }
+
+    final color = _hex(runColor(widget.text)!);
     if (style.fontFamily == 'MaterialIcons') {
       const icons = {0xe15e: 'chevron_left', 0xe15f: 'chevron_right'};
       final code = content.runes.first;
@@ -269,6 +285,15 @@ class _Exporter {
             Icons.settings.codePoint: 'settings',
             Icons.person_outline.codePoint: 'person_outline',
             Icons.account_circle.codePoint: 'account_circle',
+            Icons.arrow_forward.codePoint: 'arrow_forward',
+            Icons.backspace_outlined.codePoint: 'backspace_outlined',
+            Icons.check_rounded.codePoint: 'check_rounded',
+            Icons.lightbulb_outline.codePoint: 'lightbulb_outline',
+            Icons.menu_book.codePoint: 'menu_book',
+            Icons.person.codePoint: 'person',
+            Icons.play_arrow_rounded.codePoint: 'play_arrow_rounded',
+            Icons.shuffle.codePoint: 'shuffle',
+            Icons.swap_horiz.codePoint: 'swap_horiz',
           }[code] ??
           (throw StateError('Add the icon $code to the export'));
       return [
