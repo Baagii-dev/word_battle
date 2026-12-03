@@ -1,10 +1,12 @@
 // Figma screen «Үлгэр»: the pages before and after a stage.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../game/models.dart';
+import '../battle_hero.dart';
 import '../scenes.dart';
-import '../svg_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -51,25 +53,42 @@ class _StoryViewState extends State<StoryView> {
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: SizedBox(
-            height: isCompact(context) ? 120 : 190,
-            child: SceneView(
-              sceneArt(context, stage.scene),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final size = box.maxHeight.clamp(0.0, 140.0);
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        HeroView(size: size),
-                        ArtView(boss.art, size: size),
-                      ],
-                    );
-                  },
+            height: isCompact(context) ? 120 : 200,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                SceneBackdrop(stage.scene),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final size = box.maxHeight.clamp(0.0, 190.0);
+                      final hero = size * 0.9;
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          // His square is mostly air beside him: let it hang
+                          // over the edge.
+                          Positioned(
+                            left: -hero * 0.18,
+                            bottom: 0,
+                            child: BattleHeroPicture(size: hero),
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: EnemyPicture(
+                              art: boss.art,
+                              width: min(box.maxWidth - size * 0.6, size * 1.4),
+                              height: size,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

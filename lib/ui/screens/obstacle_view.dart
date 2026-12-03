@@ -1,4 +1,6 @@
 // Figma screen «04 Саад».
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
@@ -6,6 +8,7 @@ import '../../feedback.dart';
 import '../../game/models.dart';
 import '../../game/obstacle_run.dart';
 import '../../game/progress.dart';
+import '../battle_hero.dart';
 import '../scenes.dart';
 import '../svg_art.dart';
 import '../theme.dart';
@@ -95,7 +98,7 @@ class _ObstacleViewState extends State<ObstacleView> {
                     ),
                   );
                 }
-                final art = (box.maxHeight * 0.34).clamp(70.0, 130.0);
+                final art = (box.maxHeight * 0.38).clamp(78.0, 160.0);
                 return SingleChildScrollView(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: box.maxHeight),
@@ -114,24 +117,10 @@ class _ObstacleViewState extends State<ObstacleView> {
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: SizedBox(
-                              height: art + 16,
-                              width: double.infinity,
-                              child: SceneView(
-                                sceneArt(context, widget.scene),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceEvenly,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    HeroView(size: art * 0.85),
-                                    ArtView(obstacle.art, size: art),
-                                  ],
-                                ),
-                              ),
-                            ),
+                          child: _Picture(
+                            scene: widget.scene,
+                            art: obstacle.art,
+                            height: art + 16,
                           ),
                         ),
                         Column(
@@ -223,6 +212,68 @@ class _ObstacleViewState extends State<ObstacleView> {
       ],
     );
   }
+}
+
+/// The hero before the obstacle, in the painted setting. The obstacle itself
+/// is a drawing, shown on a card.
+class _Picture extends StatelessWidget {
+  const _Picture({
+    required this.scene,
+    required this.art,
+    required this.height,
+  });
+
+  final Scene scene;
+  final String art;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(14),
+    child: SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          SceneBackdrop(scene),
+          LayoutBuilder(
+            builder: (context, box) {
+              final card = min(box.maxHeight * 0.78, box.maxWidth * 0.46);
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: box.maxWidth * 0.03,
+                    bottom: 0,
+                    child: BattleHeroPicture(size: box.maxHeight * 0.96),
+                  ),
+                  Positioned(
+                    right: box.maxWidth * 0.07,
+                    top: (box.maxHeight - card) / 2,
+                    child: Container(
+                      width: card,
+                      height: card,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xF2F4E4C1),
+                        border: Border.all(color: AppColors.gold, width: 3),
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x99000000), blurRadius: 14),
+                        ],
+                      ),
+                      child: ArtView(art, size: card - 14),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The tale's sentence. The player has to find the word that clears the

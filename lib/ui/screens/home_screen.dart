@@ -1,10 +1,11 @@
 // Figma screen «01 Нүүр».
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_state.dart';
+import '../home_art.dart';
 import '../theme.dart';
 import '../theme_button.dart';
-import '../widgets.dart';
 import 'auth_screen.dart';
 import 'map_screen.dart';
 import 'rules_screen.dart';
@@ -19,129 +20,106 @@ class HomeScreen extends StatelessWidget {
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
-  Widget build(BuildContext context) => GameScreen(
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    // The sky is dark in both themes.
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const HomeBackdrop(),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: LayoutBuilder(builder: _content),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _content(BuildContext context, BoxConstraints box) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Row(
         children: [
-          Semantics(
-            button: true,
+          GlassIconButton(
+            key: const Key('settings'),
+            icon: Icons.settings,
             label: 'Тохиргоо',
-            child: InkResponse(
-              key: const Key('settings'),
-              onTap: () => _open(context, const SettingsScreen()),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: context.colors.deep,
-                child: Icon(Icons.settings, color: context.colors.deepAccent),
-              ),
-            ),
+            onPressed: () => _open(context, const SettingsScreen()),
           ),
           const SizedBox(width: 8),
-          Semantics(
-            button: true,
+          GlassIconButton(
+            key: const Key('account-home'),
+            icon: AppScope.of(context).signedIn
+                ? Icons.account_circle
+                : Icons.person,
             label: 'Бүртгэл',
-            child: InkResponse(
-              key: const Key('account-home'),
-              onTap: () => _open(context, const AuthScreen()),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: context.colors.deep,
-                child: Icon(
-                  AppScope.of(context).signedIn
-                      ? Icons.account_circle
-                      : Icons.person_outline,
-                  color: context.colors.deepAccent,
-                ),
-              ),
-            ),
+            onPressed: () => _open(context, const AuthScreen()),
           ),
           const Spacer(),
-          const ThemeButton(),
+          const ThemeButton(onArt: true),
         ],
       ),
-      Expanded(
-        child: Center(
-          // Shrinks the title art instead of scrolling on short phones.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'ҮГИЙН',
-                  style: textStyle(
-                    64,
-                    weight: FontWeight.w900,
-                    color: context.colors.title,
-                    height: 1,
-                  ),
-                ),
-                Text(
-                  'ДОМОГ',
-                  style: textStyle(
-                    58,
-                    weight: FontWeight.w900,
-                    color: context.colors.title,
-                    height: 1,
-                  ),
-                ),
-                Text(
-                  'Үг бол чиний хамгийн хүчтэй зэвсэг',
-                  style: textStyle(
-                    15,
-                    weight: FontWeight.w500,
-                    color: context.colors.onBackgroundMuted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  width: 280,
-                  height: 280,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.colors.backdrop,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.gold, width: 4),
-                  ),
-                  child: const HeroView(size: 230),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (i, letter) in 'ДОМОГ'.split('').indexed)
-                      Padding(
-                        padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                        child: LetterTile(letter, size: 48),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+      const SizedBox(height: 8),
+      // Shrinks the title on short phones and with large text.
+      ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: box.maxHeight * 0.31),
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [GameLogo(), SizedBox(height: 6), _Motto()],
           ),
         ),
       ),
-      const SizedBox(height: 12),
-      GameButton(
-        'Тоглох',
+      const Expanded(child: HomeStage()),
+      const SizedBox(height: 8),
+      PlayButton(
         key: const Key('play'),
-        height: 56,
         onPressed: () => _open(context, const MapScreen()),
       ),
-      const SizedBox(height: 10),
-      GameButton(
-        'Хэрэглэл ба дэлгүүр',
-        key: const Key('home-shop'),
-        kind: ButtonKind.gold,
-        onPressed: () => _open(context, const ShopScreen()),
-      ),
-      const SizedBox(height: 10),
-      GameButton(
-        'Дүрэм',
-        key: const Key('rules'),
-        kind: ButtonKind.secondary,
-        onPressed: () => _open(context, const RulesScreen()),
+      const SizedBox(height: 14),
+      Row(
+        children: [
+          Expanded(
+            child: GlassButton(
+              'Дэлгүүр',
+              key: const Key('home-shop'),
+              onPressed: () => _open(context, const ShopScreen()),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GlassButton(
+              'Дүрэм',
+              key: const Key('rules'),
+              onPressed: () => _open(context, const RulesScreen()),
+            ),
+          ),
+        ],
       ),
     ],
+  );
+}
+
+class _Motto extends StatelessWidget {
+  const _Motto();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Үг бол чиний хамгийн хүчтэй зэвсэг',
+    style: textStyle(
+      15,
+      weight: FontWeight.w500,
+      color: const Color(0xFFFFF1D0),
+    ).copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 6)]),
   );
 }

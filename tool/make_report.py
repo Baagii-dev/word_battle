@@ -340,14 +340,11 @@ def build_slides():
           text('Figma прототипт 26 дэлгэц × 2 горим; эхлэх цэг горим тус бүрд нэг.', 17, 'dk2', bold=True, align='ctr'),
           bg='lt2', shape='roundRect', anchor='ctr')
 
-    # Figma plugin
+    # Figma design
     s = add('Figma дизайн: үнэгүй эрхээр импортлох')
     s.card(0.6, 1.55, 6.0, 5.2, 'Алхам',
            ['Figma компьютерийн апп дээр Drafts-д шинэ Design файл нээнэ',
-            'Plugins → Development → Import plugin from manifest…',
-            'figma_plugin/manifest.json файлыг сонгоно',
-            'Плагинийг ажиллуулаад ▶ Present дарж прототипийг үзнэ',
-            'Прототипгүй хувилбар: docs/figma_svg доторх SVG-г чирж оруулна'], size=16)
+            'docs/figma_svg доторх SVG файлуудыг чирж оруулна'], size=16)
     for n, (big, small) in enumerate([('52', 'дэлгэц'), ('218', 'прототип холбоос'), ('50', 'өнгөний хувьсагч')]):
         s.box(6.95, 1.55 + n * 1.25, 2.2, 1.1,
               text(big, 34, 'accent1', bold=True, align='ctr') + text(small, 12, align='ctr'),

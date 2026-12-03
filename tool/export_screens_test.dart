@@ -1,9 +1,8 @@
 // Plays through the real app in both themes and writes, for every screen:
 //   docs/screenshots/<theme>/<id>.png   a picture of the screen
-//   tool/figma/design.json              its layers, for the Figma plugin
+//   tool/figma/design.json              its layers
 //
 //   flutter test tool/export_screens_test.dart
-//   python3 tool/make_figma_plugin.py
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -268,6 +267,8 @@ class _Exporter {
             Icons.light_mode.codePoint: 'light_mode',
             Icons.dark_mode.codePoint: 'dark_mode',
             Icons.settings.codePoint: 'settings',
+            Icons.person_outline.codePoint: 'person_outline',
+            Icons.account_circle.codePoint: 'account_circle',
           }[code] ??
           (throw StateError('Add the icon $code to the export'));
       return [

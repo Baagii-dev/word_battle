@@ -1,5 +1,4 @@
-// Design tokens. The Figma plugin is generated from these classes by
-// tool/make_figma_plugin.py, so names and values stay the same in both.
+// Design tokens. The Figma file uses the same names and values.
 import 'package:flutter/material.dart';
 
 /// Colours that look the same in the light and the dark theme: tiles, buttons

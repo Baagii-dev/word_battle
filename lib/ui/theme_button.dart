@@ -14,7 +14,10 @@ extension on ThemeMode {
 }
 
 class ThemeButton extends StatelessWidget {
-  const ThemeButton({super.key});
+  const ThemeButton({super.key, this.onArt = false});
+
+  /// On a picture: dark glass with a gold edge in both themes.
+  final bool onArt;
 
   @override
   Widget build(BuildContext context) {
@@ -28,14 +31,19 @@ class ThemeButton extends StatelessWidget {
       final chosen => chosen,
     };
     final (icon, label) = shown.look;
-    final colors = context.colors;
+    final colors = onArt ? GameColors.dark : context.colors;
     return Semantics(
       button: true,
       label: 'Өнгөний горим: $label',
       excludeSemantics: true,
       child: Material(
-        color: colors.deep,
-        borderRadius: BorderRadius.circular(22),
+        color: onArt ? colors.deep.withValues(alpha: 0.68) : colors.deep,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: onArt
+              ? const BorderSide(color: Color(0xB3E9B44C), width: 1.5)
+              : BorderSide.none,
+        ),
         child: InkWell(
           key: const Key('theme'),
           borderRadius: BorderRadius.circular(22),

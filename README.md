@@ -57,15 +57,12 @@ flutter test integration_test -d <төхөөрөмжийн id>
 |---|---|
 | [docs/togloomiin_durem.md](docs/togloomiin_durem.md) | Тоглоомын дүрэм (код үүнийг дагана) |
 | [docs/ugiin_baatar_tailan.pptx](docs/ugiin_baatar_tailan.pptx) | Төслийн тайлан |
-| [figma_plugin/README.md](figma_plugin/README.md) | Figma дизайн, прототип импортлох заавар |
-| [figma_slides_plugin/README.md](figma_slides_plugin/README.md) | Бие даалтын илтгэлийг Figma дээр үүсгэх заавар (`tool/make_slides.py`) |
+| [docs/figma_svg/](docs/figma_svg) | Дэлгэцүүдийн SVG (Figma руу чирж оруулна) |
 
-Апп өөрчлөгдсөний дараа дизайн, тайланг дахин үүсгэнэ:
+Апп өөрчлөгдсөний дараа дэлгэцийн зураг, тайланг дахин үүсгэнэ:
 
 ```bash
 flutter test tool/export_screens_test.dart
-python3 tool/make_figma_plugin.py
-node tool/figma/smoke_test.js
 python3 tool/make_report.py
 ```
 
@@ -84,7 +81,7 @@ python3 tool/import_tales.py ../word_battle/assets/data/stories.json
 | `lib/app_state.dart` | Ачаалах, ахиц ба горим хадгалах, бүртгэл ба онлайн синк |
 | `lib/account/` | Нэвтрэх (`AuthService`), онлайн хадгалалт (`ProgressCloud`); Firebase хэрэгжилт `firebase_account.dart`-д |
 | `assets/` | Үгийн сан, зураг, фонт |
-| `tool/` | Үгийн сан, зураг, апп-ын дүрс, Figma плагин, тайлан үүсгэх скрипт |
+| `tool/` | Үгийн сан, зураг, апп-ын дүрс, тайлан үүсгэх скрипт |
 
 ## Лиценз
 

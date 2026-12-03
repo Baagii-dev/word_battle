@@ -49,10 +49,18 @@ class GameScreen extends StatelessWidget {
 }
 
 class ScreenHeader extends StatelessWidget {
-  const ScreenHeader({super.key, required this.title, this.gold});
+  const ScreenHeader({
+    super.key,
+    required this.title,
+    this.gold,
+    this.onArt = false,
+  });
 
   final String title;
   final int? gold;
+
+  /// On a picture: dark glass and light text in both themes.
+  final bool onArt;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -65,8 +73,13 @@ class ScreenHeader extends StatelessWidget {
           onTap: () => Navigator.of(context).maybePop(),
           child: CircleAvatar(
             radius: 20,
-            backgroundColor: context.colors.deep,
-            child: Icon(Icons.chevron_left, color: context.colors.onDeep),
+            backgroundColor: onArt
+                ? GameColors.dark.deep.withValues(alpha: 0.7)
+                : context.colors.deep,
+            child: Icon(
+              Icons.chevron_left,
+              color: onArt ? GameColors.dark.onDeep : context.colors.onDeep,
+            ),
           ),
         ),
       ),
@@ -76,22 +89,33 @@ class ScreenHeader extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: textStyle(
-            20,
-            weight: FontWeight.w700,
-            color: context.colors.onBackground,
-          ),
+          style:
+              textStyle(
+                20,
+                weight: FontWeight.w700,
+                color: onArt
+                    ? GameColors.dark.onBackground
+                    : context.colors.onBackground,
+              ).copyWith(
+                shadows: onArt
+                    ? const [Shadow(color: Colors.black, blurRadius: 6)]
+                    : null,
+              ),
         ),
       ),
-      if (gold != null) GoldChip(gold!) else const SizedBox(width: 40),
+      if (gold != null)
+        GoldChip(gold!, onArt: onArt)
+      else
+        const SizedBox(width: 40),
     ],
   );
 }
 
 class GoldChip extends StatelessWidget {
-  const GoldChip(this.value, {super.key});
+  const GoldChip(this.value, {super.key, this.onArt = false});
 
   final int value;
+  final bool onArt;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -100,7 +124,9 @@ class GoldChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: context.colors.deep,
+        color: onArt
+            ? GameColors.dark.deep.withValues(alpha: 0.7)
+            : context.colors.deep,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -122,7 +148,9 @@ class GoldChip extends StatelessWidget {
             style: textStyle(
               15,
               weight: FontWeight.w700,
-              color: context.colors.deepAccent,
+              color: onArt
+                  ? GameColors.dark.deepAccent
+                  : context.colors.deepAccent,
             ),
           ),
         ],
