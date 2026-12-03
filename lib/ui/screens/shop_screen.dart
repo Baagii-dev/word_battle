@@ -23,9 +23,24 @@ const _creamMuted = Color(0xFFCDBB90);
 /// night picture.
 const _slot = Color(0xFFF4E4C1);
 
-/// Items with a painted picture at `assets/images/<art>.png`, shown instead
-/// of their drawing. Add an item's art name here once its painting is in.
-const paintedItems = <String>{};
+/// Items with a painted picture at `assets/images/item_<id>.png`, shown
+/// instead of their drawing. Keyed by id, not art: the amulet and the snuff
+/// bottle share one drawing but have their own paintings. The hero still
+/// wears the drawings. Add an item's id here once its painting is in.
+const paintedItems = <String>{
+  'axe',
+  'bow',
+  'sword',
+  'cap',
+  'helmet',
+  'deel',
+  'mail',
+  'boots',
+  'amulet',
+  'snuff',
+};
+
+String itemPaintingAsset(Item item) => 'assets/images/item_${item.id}.png';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -323,7 +338,7 @@ class ItemPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final painted = paintedItems.contains(item.art);
+    final painted = paintedItems.contains(item.id);
     return Container(
       width: size,
       height: size,
@@ -336,7 +351,7 @@ class ItemPicture extends StatelessWidget {
       alignment: Alignment.center,
       child: painted
           ? Image.asset(
-              'assets/images/${item.art}.png',
+              itemPaintingAsset(item),
               fit: BoxFit.contain,
               filterQuality: FilterQuality.medium,
               excludeFromSemantics: true,

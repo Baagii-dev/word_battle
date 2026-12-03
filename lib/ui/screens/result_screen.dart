@@ -11,7 +11,6 @@ import '../../game/progress.dart';
 import '../battle_hero.dart';
 import '../home_art.dart';
 import '../scenes.dart';
-import '../svg_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'shop_screen.dart';
@@ -407,14 +406,7 @@ class _Reward extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: AppColors.parchment,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: ArtView(item.art, size: 50, zoom: true),
-                ),
+                ItemPicture(item, size: 54),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
