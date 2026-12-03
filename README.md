@@ -87,5 +87,5 @@ python3 tool/import_tales.py ../word_battle/assets/data/stories.json
 
 Үгийн сан: [bataak/dict-mn](https://github.com/bataak/dict-mn), Mozilla Public
 License 2.0, © Batmunkh Dorjgotov (`assets/data/LICENSE-mn_MN-MPL-2.0.txt`).
-Roboto фонт: Apache License 2.0 (`assets/fonts/Roboto_LICENSE.txt`).
+Nunito фонт: SIL Open Font License 1.1 (`assets/fonts/Nunito_LICENSE.txt`).
 # word_battle

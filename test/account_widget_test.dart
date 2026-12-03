@@ -14,9 +14,9 @@ import 'shared/ui_driver.dart';
 import 'support.dart';
 
 Future<void> loadFonts() async {
-  final loader = FontLoader('Roboto');
-  for (final weight in ['Regular', 'Medium', 'Bold', 'Black']) {
-    final bytes = File('assets/fonts/Roboto-$weight.ttf').readAsBytesSync();
+  final loader = FontLoader('Nunito');
+  for (final weight in ['Regular', 'Bold', 'ExtraBold', 'Black']) {
+    final bytes = File('assets/fonts/Nunito-$weight.ttf').readAsBytesSync();
     loader.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await loader.load();

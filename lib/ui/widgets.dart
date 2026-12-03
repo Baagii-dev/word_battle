@@ -11,6 +11,55 @@ import '../game/letters.dart';
 import 'svg_art.dart';
 import 'theme.dart';
 
+/// Sinks a little under the finger and comes back when let go. It only
+/// listens, so taps still reach the child.
+class Bouncy extends StatefulWidget {
+  const Bouncy({super.key, required this.child, this.enabled = true});
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<Bouncy> createState() => _BouncyState();
+}
+
+class _BouncyState extends State<Bouncy> with SingleTickerProviderStateMixin {
+  /// 0 at rest, 1 fully pressed.
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 80),
+    reverseDuration: const Duration(milliseconds: 180),
+  );
+  late final Animation<double> _scale = Tween(
+    begin: 1.0,
+    end: 0.96,
+  ).animate(CurvedAnimation(parent: _press, curve: Curves.easeOut));
+
+  bool get _moves => widget.enabled && !MediaQuery.disableAnimationsOf(context);
+
+  void _down(PointerDownEvent _) {
+    if (_moves) _press.forward();
+  }
+
+  // Always spring back: a quick tap lifts the finger before the press has
+  // moved, and the press would otherwise finish and stay down.
+  void _up(PointerEvent _) => _press.reverse();
+
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: _down,
+    onPointerUp: _up,
+    onPointerCancel: _up,
+    child: ScaleTransition(scale: _scale, child: widget.child),
+  );
+}
+
 /// Short phones get smaller tiles and buttons so the board still fits.
 bool isCompact(BuildContext context) => MediaQuery.sizeOf(context).height < 720;
 
@@ -68,17 +117,19 @@ class ScreenHeader extends StatelessWidget {
       Semantics(
         button: true,
         label: 'Буцах',
-        child: InkResponse(
-          key: const Key('back'),
-          onTap: () => Navigator.of(context).maybePop(),
-          child: CircleAvatar(
-            radius: 20,
-            backgroundColor: onArt
-                ? GameColors.dark.deep.withValues(alpha: 0.7)
-                : context.colors.deep,
-            child: Icon(
-              Icons.chevron_left,
-              color: onArt ? GameColors.dark.onDeep : context.colors.onDeep,
+        child: Bouncy(
+          child: InkResponse(
+            key: const Key('back'),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: onArt
+                  ? GameColors.dark.deep.withValues(alpha: 0.7)
+                  : context.colors.deep,
+              child: Icon(
+                Icons.chevron_left,
+                color: onArt ? GameColors.dark.onDeep : context.colors.onDeep,
+              ),
             ),
           ),
         ),
@@ -160,36 +211,64 @@ class GoldChip extends StatelessWidget {
 }
 
 enum ButtonKind {
+  /// Red and gold, like «Тоглох»: the main thing to do.
   primary,
 
-  /// Follows the theme: a panel with the theme's text colour.
+  /// Follows the theme: a panel with a gold edge.
   secondary,
-  gold;
 
-  /// Face, label, the darker lip under the face, and an outline if any.
-  (Color, Color, Color, Color?) colors(GameColors theme) => switch (this) {
-    ButtonKind.primary => (
-      AppColors.red,
-      AppColors.white,
-      const Color(0xFF8A2C1C),
-      null,
+  /// Polished gold, for a chosen tab or a reward.
+  gold,
+
+  /// Dark glass with a gold edge, for buttons over a painting.
+  glass;
+
+  ButtonLook look(GameColors theme) => switch (this) {
+    ButtonKind.primary => const ButtonLook(
+      fill: [Color(0xFFF0643A), Color(0xFFC93A1F), Color(0xFF8E2412)],
+      ink: _cream,
+      edge: AppColors.goldLight,
+      edgeWidth: 2,
+      glow: Color(0x59FF6A2A),
     ),
-    ButtonKind.secondary => (
-      theme.panel,
-      theme.text,
-      theme.panelBorder,
-      theme.panelBorder,
+    ButtonKind.secondary => ButtonLook(
+      fill: [theme.panel, theme.panel],
+      ink: theme.text,
+      edge: const Color(0xCCE9B44C),
     ),
-    ButtonKind.gold => (
-      AppColors.gold,
-      AppColors.ink,
-      AppColors.tileEdge,
-      null,
+    ButtonKind.gold => const ButtonLook(
+      fill: [Color(0xFFFFE3A0), Color(0xFFF0BC55), Color(0xFFC98A2E)],
+      ink: AppColors.ink,
+      edge: Color(0xFF9C6422),
+    ),
+    ButtonKind.glass => const ButtonLook(
+      fill: [Color(0xC70B0F22), Color(0xC70B0F22)],
+      ink: _cream,
+      edge: Color(0xCCE9B44C),
     ),
   };
 }
 
-/// A pressed-in look shared by every disabled button: flat, no lip.
+const _cream = Color(0xFFFFF1D0);
+
+/// How a button is painted: a top-to-bottom fill, its label colour and edge.
+class ButtonLook {
+  const ButtonLook({
+    required this.fill,
+    required this.ink,
+    required this.edge,
+    this.edgeWidth = 1.5,
+    this.glow,
+  });
+
+  final List<Color> fill;
+  final Color ink;
+  final Color edge;
+  final double edgeWidth;
+  final Color? glow;
+}
+
+/// Every disabled button looks the same: flat and quiet.
 (Color, Color, Color) disabledButtonColors(GameColors theme) => (
   theme.panelAlt,
   theme.textMuted,
@@ -215,64 +294,59 @@ class GameButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    const lipHeight = 3.0;
     final radius = BorderRadius.circular(14);
-    final Color face, ink, lip;
-    final Color? outline;
+    final ButtonLook look;
     if (enabled) {
-      (face, ink, lip, outline) = kind.colors(context.colors);
+      look = kind.look(context.colors);
     } else {
-      (face, ink, outline) = disabledButtonColors(context.colors);
-      lip = face;
+      final (face, ink, edge) = disabledButtonColors(context.colors);
+      look = ButtonLook(fill: [face, face], ink: ink, edge: edge);
     }
     return Semantics(
       button: true,
       enabled: enabled,
-      // The face sits on a lip of its own darker shade; the gap shrinks to
-      // nothing when the button is disabled, so it looks pressed in.
-      child: Container(
-        height: height,
-        padding: EdgeInsets.only(top: enabled ? 0 : lipHeight),
+      child: Bouncy(
+        enabled: enabled,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: lip,
             borderRadius: radius,
-            boxShadow: enabled
-                ? const [
-                    BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: look.fill,
+            ),
+            boxShadow: [
+              if (look.glow case final glow?)
+                BoxShadow(color: glow, blurRadius: 14),
+              if (enabled)
+                const BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+            ],
           ),
-          child: Padding(
-            padding: EdgeInsets.only(bottom: enabled ? lipHeight : 0),
-            child: Material(
-              color: face,
-              shape: RoundedRectangleBorder(
-                borderRadius: radius,
-                side: outline == null
-                    ? BorderSide.none
-                    : BorderSide(color: outline, width: 1.5),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onPressed,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        style: textStyle(
-                          fontSize,
-                          weight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Container(
+                height: height,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: look.edge, width: look.edgeWidth),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: textStyle(
+                      fontSize,
+                      weight: FontWeight.w800,
+                      color: look.ink,
                     ),
                   ),
                 ),
@@ -331,60 +405,63 @@ class LetterTile extends StatelessWidget {
         if (cursed) 'хараагдсан',
       ].join(', '),
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          padding: EdgeInsets.only(
-            bottom: size * 0.08,
-            left: 1.5,
-            right: 1.5,
-            top: 1.5,
-          ),
-          decoration: BoxDecoration(color: edge, borderRadius: radius),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: face, borderRadius: radius),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (!used)
-                  Text(
-                    letter,
-                    textScaler: TextScaler.noScaling,
-                    style: textStyle(
-                      size * 0.47,
-                      weight: FontWeight.w900,
-                      color: cursed ? AppColors.white : AppColors.ink,
-                      height: 1,
-                    ),
-                  ),
-                if (cursed)
-                  Positioned(
-                    top: 2,
-                    right: 3,
-                    child: Icon(
-                      Icons.lock,
-                      size: size * 0.2,
-                      color: AppColors.goldLight,
-                    ),
-                  ),
-                if (!used && !cursed && bonus > 0)
-                  Positioned(
-                    top: 2,
-                    right: 4,
-                    child: Text(
-                      '+$bonus',
+      child: Bouncy(
+        enabled: onTap != null && !cursed,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            width: size,
+            height: size,
+            padding: EdgeInsets.only(
+              bottom: size * 0.08,
+              left: 1.5,
+              right: 1.5,
+              top: 1.5,
+            ),
+            decoration: BoxDecoration(color: edge, borderRadius: radius),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: face, borderRadius: radius),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (!used)
+                    Text(
+                      letter,
                       textScaler: TextScaler.noScaling,
                       style: textStyle(
-                        size * 0.16,
-                        weight: FontWeight.w700,
-                        color: AppColors.ink,
+                        size * 0.47,
+                        weight: FontWeight.w900,
+                        color: cursed ? AppColors.white : AppColors.ink,
+                        height: 1,
                       ),
                     ),
-                  ),
-              ],
+                  if (cursed)
+                    Positioned(
+                      top: 2,
+                      right: 3,
+                      child: Icon(
+                        Icons.lock,
+                        size: size * 0.2,
+                        color: AppColors.goldLight,
+                      ),
+                    ),
+                  if (!used && !cursed && bonus > 0)
+                    Positioned(
+                      top: 2,
+                      right: 4,
+                      child: Text(
+                        '+$bonus',
+                        textScaler: TextScaler.noScaling,
+                        style: textStyle(
+                          size * 0.16,
+                          weight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -426,9 +503,14 @@ class TileRack extends StatelessWidget {
                 for (var i = row * 5; i < row * 5 + 5; i++) ...[
                   if (i % 5 > 0) const SizedBox(width: gap),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    transitionBuilder: (child, animation) =>
-                        ScaleTransition(scale: animation, child: child),
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutBack,
+                      ),
+                      child: child,
+                    ),
                     child: KeyedSubtree(
                       key: ValueKey(tiles[i].id),
                       child: LetterTile(

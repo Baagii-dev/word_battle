@@ -91,7 +91,7 @@ class GoldTitle extends StatelessWidget {
     // Nothing is inherited, so that both layers measure exactly the same.
     final style = TextStyle(
       inherit: false,
-      fontFamily: 'Roboto',
+      fontFamily: appFont,
       fontSize: size,
       fontWeight: FontWeight.w900,
       height: 1,

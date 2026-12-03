@@ -294,6 +294,12 @@ class _Exporter {
             Icons.play_arrow_rounded.codePoint: 'play_arrow_rounded',
             Icons.shuffle.codePoint: 'shuffle',
             Icons.swap_horiz.codePoint: 'swap_horiz',
+            Icons.spellcheck.codePoint: 'spellcheck',
+            Icons.flash_on.codePoint: 'flash_on',
+            Icons.auto_awesome.codePoint: 'auto_awesome',
+            Icons.backpack_outlined.codePoint: 'backpack_outlined',
+            Icons.shield_outlined.codePoint: 'shield_outlined',
+            Icons.landscape_outlined.codePoint: 'landscape_outlined',
           }[code] ??
           (throw StateError('Add the icon $code to the export'));
       return [
@@ -452,9 +458,9 @@ Future<void> _strip(List<String> paths, String out) async {
 void main() {
   testWidgets('export screens', (tester) async {
     final flutter = Platform.environment['FLUTTER_ROOT']!;
-    await _font('Roboto', [
-      for (final w in ['Regular', 'Medium', 'Bold', 'Black'])
-        'assets/fonts/Roboto-$w.ttf',
+    await _font('Nunito', [
+      for (final w in ['Regular', 'Bold', 'ExtraBold', 'Black'])
+        'assets/fonts/Nunito-$w.ttf',
     ]);
     await _font('MaterialIcons', [
       '$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',

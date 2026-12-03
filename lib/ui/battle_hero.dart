@@ -298,6 +298,9 @@ class _LivingFigureState extends State<LivingFigure>
   /// The first blow of a turn lands in this part of the movement.
   static const _blow = 0.45;
 
+  /// How far, in pixels, a figure steps back, lunges and is knocked back.
+  static const _windUp = 10.0, _reach = 36.0, _knock = 16.0;
+
   late final AnimationController _breath =
       AnimationController(
         vsync: this,
@@ -385,30 +388,59 @@ class _LivingFigureState extends State<LivingFigure>
       final flinchAt = !widget.answers && widget.attacked ? _blow : 0.0;
       final flinchEnd = widget.answers && widget.attacked ? _blow : 1.0;
       var dx = 0.0;
+      // Crouch before the jump, lean into the blow.
+      var crouch = 0.0;
+      var lean = 0.0;
       if (acting && widget.attacked && t >= lungeAt && t < lungeAt + _blow) {
-        dx = 28 * sin(pi * (t - lungeAt) / _blow);
+        final u = (t - lungeAt) / _blow;
+        if (u < 0.25) {
+          // Wind-up: step back and bend the knees.
+          final k = Curves.easeOut.transform(u / 0.25);
+          dx = -_windUp * k;
+          crouch = 0.05 * k;
+        } else if (u < 0.45) {
+          // The strike itself is quick.
+          final k = Curves.easeOutCubic.transform((u - 0.25) / 0.2);
+          dx = -_windUp + (_reach + _windUp) * k;
+          crouch = 0.05 * (1 - k);
+        } else {
+          // Back to place, unhurried.
+          dx =
+              _reach * (1 - Curves.easeInOutCubic.transform((u - 0.45) / 0.55));
+        }
+        lean = 0.09 * dx / _reach;
       }
       var flash = 0.0;
+      var squash = 0.0;
       if (acting && widget.struck && t > flinchAt && t < flinchEnd) {
         final k = (t - flinchAt) / (flinchEnd - flinchAt);
-        dx += (-10 * sin(pi * min(1, k * 2))) + 5 * sin(k * pi * 8) * (1 - k);
+        // Knocked back at once, then wobbles to a stop like a spring.
+        final push = k < 0.2
+            ? Curves.easeOut.transform(k / 0.2)
+            : 1 - Curves.easeInOut.transform((k - 0.2) / 0.8);
+        dx += -_knock * push + 6 * sin(k * pi * 9) * pow(1 - k, 2);
+        squash = 0.07 * pow(1 - k, 3);
+        lean += -0.07 * push;
         flash = 0.6 * (1 - k);
       }
       final side = widget.mirrored ? -1.0 : 1.0;
-      final fall = Curves.easeIn.transform(_fall.value);
+      // Drops, hits the ground and bounces a little before it lies still.
+      final fall = Curves.bounceOut.transform(_fall.value);
+      final fade = Curves.easeIn.transform(_fall.value);
 
       // The same widgets are always in the tree, so the child keeps its state.
       return Opacity(
-        opacity: 1 - 0.6 * fall,
+        opacity: 1 - 0.6 * fade,
         child: Transform.translate(
           key: const Key('hero-move'),
           offset: Offset(side * dx, 6 * fall),
           child: Transform.rotate(
-            angle: side * -0.4 * fall,
+            angle: side * (lean - 0.5 * fall),
             alignment: Alignment.bottomCenter,
             child: Transform.scale(
               key: const Key('hero-breath'),
-              scaleY: 1 + 0.018 * sin(pi * _breath.value),
+              scaleX: 1 + squash,
+              scaleY: 1 + 0.018 * sin(pi * _breath.value) - crouch - squash,
               alignment: Alignment.bottomCenter,
               child: ColorFiltered(
                 key: const Key('hero-flash'),

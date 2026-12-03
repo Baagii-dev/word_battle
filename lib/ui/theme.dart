@@ -145,6 +145,9 @@ extension GameColorsContext on BuildContext {
   GameColors get colors => Theme.of(this).extension<GameColors>()!;
 }
 
+/// The app's one typeface.
+const appFont = 'Nunito';
+
 /// Without a [color] the text takes the theme's text colour.
 TextStyle textStyle(
   double size, {
@@ -152,7 +155,7 @@ TextStyle textStyle(
   Color? color,
   double? height,
 }) => TextStyle(
-  fontFamily: 'Roboto',
+  fontFamily: appFont,
   fontSize: size,
   fontWeight: weight,
   color: color,
@@ -165,7 +168,7 @@ ThemeData appTheme(Brightness brightness) {
       : GameColors.light;
   final base = ThemeData(
     useMaterial3: true,
-    fontFamily: 'Roboto',
+    fontFamily: appFont,
     scaffoldBackgroundColor: colors.background,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.red,

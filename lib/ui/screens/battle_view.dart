@@ -501,56 +501,130 @@ class _Arena extends StatelessWidget {
       final taken = report?.taken ?? 0;
       // A little smaller than what he fights.
       final hero = height * 0.9;
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // The hero's square is mostly air beside him: let it hang over the
-          // edge. Outside the keyed popup, so that the figures are not rebuilt
-          // every turn and can move from one to the next.
-          Positioned(
-            left: -hero * 0.18,
-            bottom: 0,
-            child: LivingFigure(
-              turn: turn,
-              attacked: dealt > 0,
-              struck: taken > 0,
-              defeated: battle.outcome == BattleOutcome.defeat,
-              child: _Popup(
-                key: ValueKey('hero-$turn'),
-                amount: taken,
-                // The enemy answers after the hero's own blow.
-                delayed: dealt > 0,
-                hurt: true,
-                child: BattleHeroPicture(size: hero),
-              ),
-            ),
-          ),
-          Positioned(
-            right: painted ? -6 : 4,
-            bottom: 0,
-            child: LivingFigure(
-              turn: turn,
-              attacked: taken > 0,
-              struck: dealt > 0,
-              defeated: battle.outcome == BattleOutcome.victory,
-              mirrored: true,
-              answers: true,
-              // As wide as the figure inside its box.
-              shadow: painting == null
-                  ? 0
-                  : 0.75 * min(width, height * 0.92 * painting.aspect) / width,
-              child: _Popup(
-                key: ValueKey('enemy-$turn'),
-                amount: dealt,
-                child: EnemyPicture(
-                  art: enemy.art,
-                  width: width,
-                  height: painted ? height : width,
+      return _Shake(
+        turn: turn,
+        // The hero is hurt after his own blow, if he struck one.
+        at: dealt > 0 ? 0.5 : 0.05,
+        strength: taken > 0 ? 6 : 0,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // The hero's square is mostly air beside him: let it hang over the
+            // edge. Outside the keyed popup, so that the figures are not rebuilt
+            // every turn and can move from one to the next.
+            Positioned(
+              left: -hero * 0.18,
+              bottom: 0,
+              child: LivingFigure(
+                turn: turn,
+                attacked: dealt > 0,
+                struck: taken > 0,
+                defeated: battle.outcome == BattleOutcome.defeat,
+                child: _Popup(
+                  key: ValueKey('hero-$turn'),
+                  amount: taken,
+                  // The enemy answers after the hero's own blow.
+                  delayed: dealt > 0,
+                  hurt: true,
+                  child: BattleHeroPicture(size: hero),
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              right: painted ? -6 : 4,
+              bottom: 0,
+              child: LivingFigure(
+                turn: turn,
+                attacked: taken > 0,
+                struck: dealt > 0,
+                defeated: battle.outcome == BattleOutcome.victory,
+                mirrored: true,
+                answers: true,
+                // As wide as the figure inside its box.
+                shadow: painting == null
+                    ? 0
+                    : 0.75 *
+                          min(width, height * 0.92 * painting.aspect) /
+                          width,
+                child: _Popup(
+                  key: ValueKey('enemy-$turn'),
+                  amount: dealt,
+                  child: EnemyPicture(
+                    art: enemy.art,
+                    width: width,
+                    height: painted ? height : width,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// Shakes what it holds for a moment each turn the hero is hurt, so that a
+/// heavy blow is felt. It keeps its child, so the figures keep moving.
+class _Shake extends StatefulWidget {
+  const _Shake({
+    required this.turn,
+    required this.at,
+    required this.strength,
+    required this.child,
+  });
+
+  final int turn;
+
+  /// When in the turn's movement the blow lands, from 0 to 1.
+  final double at;
+
+  /// Pixels; 0 keeps still.
+  final double strength;
+  final Widget child;
+
+  @override
+  State<_Shake> createState() => _ShakeState();
+}
+
+class _ShakeState extends State<_Shake> with SingleTickerProviderStateMixin {
+  /// As long as the figures' own movement, so the shake lands with the blow.
+  late final AnimationController _time = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didUpdateWidget(_Shake old) {
+    super.didUpdateWidget(old);
+    if (widget.turn != old.turn &&
+        widget.strength > 0 &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _time.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _time,
+    child: widget.child,
+    builder: (context, child) {
+      final k = (_time.value - widget.at) / 0.3;
+      final shaking = _time.isAnimating && k > 0 && k < 1;
+      final fade = shaking ? pow(1 - k, 2).toDouble() : 0.0;
+      // Always the same Transform, so the figures below keep their state.
+      return Transform.translate(
+        offset: Offset(
+          widget.strength * sin(k * pi * 7) * fade,
+          widget.strength * 0.5 * cos(k * pi * 5) * fade,
+        ),
+        child: child,
       );
     },
   );
@@ -717,33 +791,67 @@ class _Popup extends StatelessWidget {
   Widget build(BuildContext context) {
     if (amount <= 0) return child;
     final wait = delayed ? 0.34 : 0.0;
+    final still = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 1200),
       builder: (context, t, child) {
         final p = (t - wait) / (1 - wait);
+        final big = !hurt && amount >= _great;
+        // A ring of light where the blow lands, gone in a blink.
+        final burst = (p / 0.3).clamp(0.0, 1.0);
         return Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
             child!,
+            if (!still && p > 0 && burst < 1)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Opacity(
+                      opacity: 1 - burst,
+                      child: Container(
+                        width: 30 + (big ? 140 : 100) * burst,
+                        height: 30 + (big ? 140 : 100) * burst,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: hurt
+                                ? const Color(0xFFFF8A6A)
+                                : AppColors.goldLight,
+                            width: 6 * (1 - burst) + 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (p > 0 && p < 1)
               Positioned(
-                top: 24 - 36 * p,
+                // Jumps up fast, then drifts.
+                top: 24 - 48 * Curves.easeOutCubic.transform(p),
                 child: Opacity(
                   opacity: p < 0.6 ? 1 : (1 - p) / 0.4,
-                  child: Column(
-                    children: [
-                      _Glow(
-                        '−$amount',
-                        size: !hurt && amount >= _great ? 44 : 32,
-                        color: hurt
-                            ? const Color(0xFFFF8A6A)
-                            : AppColors.goldLight,
-                      ),
-                      if (!hurt && amount >= _great)
-                        const _Glow('Гайхалтай!', size: 15, color: _cream),
-                    ],
+                  child: Transform.scale(
+                    // Pops in a size too big, then settles.
+                    scale: still
+                        ? 1
+                        : Curves.elasticOut.transform(min(1, p / 0.35)),
+                    child: Column(
+                      children: [
+                        _Glow(
+                          '−$amount',
+                          size: big ? 44 : 32,
+                          color: hurt
+                              ? const Color(0xFFFF8A6A)
+                              : AppColors.goldLight,
+                        ),
+                        if (big)
+                          const _Glow('Гайхалтай!', size: 15, color: _cream),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -808,34 +916,37 @@ class _Tool extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      child: Material(
-        color: selected ? AppColors.gold : colors.panel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: enabled ? AppColors.gold : colors.panelBorder,
-            width: 1.5,
+      child: Bouncy(
+        enabled: enabled,
+        child: Material(
+          color: selected ? AppColors.gold : colors.panel,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: enabled ? AppColors.gold : colors.panelBorder,
+              width: 1.5,
+            ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: Container(
-            height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18, color: mark),
-                  const SizedBox(height: 1),
-                  Text(
-                    label,
-                    style: textStyle(11, weight: FontWeight.w700, color: ink),
-                  ),
-                ],
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Container(
+              height: height,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              alignment: Alignment.center,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 18, color: mark),
+                    const SizedBox(height: 1),
+                    Text(
+                      label,
+                      style: textStyle(11, weight: FontWeight.w800, color: ink),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -863,50 +974,53 @@ class _StrikeButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          color: enabled ? null : offFace,
-          gradient: enabled
-              ? const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFF0643A),
-                    Color(0xFFC93A1F),
-                    Color(0xFF8E2412),
-                  ],
-                  stops: [0, 0.55, 1],
-                )
-              : null,
-          boxShadow: enabled
-              ? const [BoxShadow(color: Color(0x80FF6A2A), blurRadius: 16)]
-              : null,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
+      child: Bouncy(
+        enabled: enabled,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: radius,
-            onTap: onPressed,
-            child: Container(
-              height: height,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                border: Border.all(
-                  color: enabled ? AppColors.goldLight : offEdge,
-                  width: enabled ? 2 : 1.5,
+            color: enabled ? null : offFace,
+            gradient: enabled
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFF0643A),
+                      Color(0xFFC93A1F),
+                      Color(0xFF8E2412),
+                    ],
+                    stops: [0, 0.55, 1],
+                  )
+                : null,
+            boxShadow: enabled
+                ? const [BoxShadow(color: Color(0x80FF6A2A), blurRadius: 16)]
+                : null,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Container(
+                height: height,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: enabled ? AppColors.goldLight : offEdge,
+                    width: enabled ? 2 : 1.5,
+                  ),
                 ),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'ЦОХИХ',
-                  style: textStyle(
-                    19,
-                    weight: FontWeight.w900,
-                    color: enabled ? _cream : offInk,
-                  ).copyWith(letterSpacing: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'ЦОХИХ',
+                    style: textStyle(
+                      19,
+                      weight: FontWeight.w900,
+                      color: enabled ? _cream : offInk,
+                    ).copyWith(letterSpacing: 2),
+                  ),
                 ),
               ),
             ),
