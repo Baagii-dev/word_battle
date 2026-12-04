@@ -65,8 +65,8 @@ void main() {
     expect(find.byKey(const Key('cipher')), findsOneWidget);
     expect(find.byType(SceneBackdrop), findsOneWidget);
     expect(find.byType(BattleHeroPicture), findsOneWidget);
-    // The obstacle itself is still a drawing.
-    expect(find.byType(ArtView), findsOneWidget);
+    // The obstacle itself is painted too, not drawn.
+    expect(find.byType(ArtView), findsNothing);
   });
 
   testWidgets('victory shows the hero and what was won', (tester) async {

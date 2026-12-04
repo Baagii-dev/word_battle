@@ -23,6 +23,7 @@ class ObstacleView extends StatefulWidget {
     required this.onSpend,
     required this.scene,
     required this.onDone,
+    this.painting,
   });
 
   final String title;
@@ -33,6 +34,9 @@ class ObstacleView extends StatefulWidget {
   final bool Function(int amount) onSpend;
   final Scene scene;
   final VoidCallback onDone;
+
+  /// The obstacle's painted picture; without one its drawing is shown.
+  final String? painting;
 
   @override
   State<ObstacleView> createState() => _ObstacleViewState();
@@ -120,6 +124,7 @@ class _ObstacleViewState extends State<ObstacleView> {
                           child: _Picture(
                             scene: widget.scene,
                             art: obstacle.art,
+                            painting: widget.painting,
                             height: art + 16,
                           ),
                         ),
@@ -215,16 +220,18 @@ class _ObstacleViewState extends State<ObstacleView> {
 }
 
 /// The hero before the obstacle, in the painted setting. The obstacle itself
-/// is a drawing, shown on a card.
+/// is shown on a card: its painting, or else its drawing.
 class _Picture extends StatelessWidget {
   const _Picture({
     required this.scene,
     required this.art,
+    required this.painting,
     required this.height,
   });
 
   final Scene scene;
   final String art;
+  final String? painting;
   final double height;
 
   @override
@@ -263,7 +270,21 @@ class _Picture extends StatelessWidget {
                           BoxShadow(color: Color(0x99000000), blurRadius: 14),
                         ],
                       ),
-                      child: ArtView(art, size: card - 14),
+                      child: switch (painting) {
+                        null => ArtView(art, size: card - 14),
+                        // It fills the card inside the gold edge.
+                        final asset => ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Image.asset(
+                            asset,
+                            width: card,
+                            height: card,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.medium,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
+                      },
                     ),
                   ),
                 ],

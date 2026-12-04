@@ -209,6 +209,9 @@ void main() {
       await tester.tapAndSettle(const Key('home-shop'));
       expect(shows(const Key('premium-locked')), isTrue);
       expect(tester.takeException(), isNull);
+      // Below the items: on a small phone the player scrolls to it.
+      await tester.ensureVisible(find.byKey(const Key('shop-sign-in')));
+      await tester.pumpAndSettle();
       await tester.tapAndSettle(const Key('shop-sign-in'));
       await signInThroughForm(tester);
       expect(tester.takeException(), isNull);

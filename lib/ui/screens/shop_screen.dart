@@ -1,5 +1,7 @@
 // Figma screen «05 Хэрэглэл». Painted like the battles: a mountain camp at
 // night with dark glass cards, the same in both themes.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -368,26 +370,32 @@ class _Worn extends StatelessWidget {
   final Map<Slot, String> equipped;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      for (final slot in Slot.values)
-        Semantics(
-          label: slot.label,
-          child: switch (equipped[slot]) {
-            final id? => ItemPicture(itemById(id), size: 30),
-            null => Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: const Color(0x33FFF1D0),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0x66E9B44C)),
-              ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // Smaller on a narrow phone, so that all fit with a gap between them.
+      final size = min(30.0, box.maxWidth / Slot.values.length - 3);
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final slot in Slot.values)
+            Semantics(
+              label: slot.label,
+              child: switch (equipped[slot]) {
+                final id? => ItemPicture(itemById(id), size: size),
+                null => Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    color: const Color(0x33FFF1D0),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0x66E9B44C)),
+                  ),
+                ),
+              },
             ),
-          },
-        ),
-    ],
+        ],
+      );
+    },
   );
 }
 

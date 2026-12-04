@@ -7,6 +7,7 @@ import '../../game/board.dart';
 import '../../game/models.dart';
 import '../../game/obstacle_run.dart';
 import '../../game/progress.dart';
+import '../obstacle_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'battle_view.dart';
@@ -38,6 +39,20 @@ class _StageScreenState extends State<StageScreen> {
   /// Set once the stage is won and saved; only the closing pages remain.
   StageReward? _reward;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // This step's picture and the next; later ones as the path advances.
+    _fetchPainting(_run.stepIndex);
+    _fetchPainting(_run.stepIndex + 1);
+  }
+
+  /// Reads an obstacle's picture ahead of the screen that shows it.
+  void _fetchPainting(int step) {
+    final painting = obstaclePainting(widget.stage.id, step);
+    if (painting != null) precacheImage(AssetImage(painting), context);
+  }
+
   Widget _intro() => StoryView(
     key: const ValueKey('intro'),
     stage: widget.stage,
@@ -59,6 +74,7 @@ class _StageScreenState extends State<StageScreen> {
           gold: _run.gold,
           onSpend: _run.spendGold,
           scene: stage.scene,
+          painting: obstaclePainting(stage.id, _run.stepIndex),
           run: ObstacleRun(
             obstacle: obstacle,
             dealer: _dealer,
@@ -102,6 +118,7 @@ class _StageScreenState extends State<StageScreen> {
 
   void _advance() {
     if (!_run.finished) {
+      _fetchPainting(_run.stepIndex + 1);
       setState(() => _view = _buildStep());
       return;
     }
