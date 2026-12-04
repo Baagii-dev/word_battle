@@ -1,6 +1,12 @@
 // Plays through the real app in both themes and writes, for every screen:
 //   docs/screenshots/<theme>/<id>.png   a picture of the screen
 //   tool/figma/design.json              its layers
+//   tool/figma/pictures/<name>.png      the paintings and painted ornaments
+//                                       its image layers name (not committed)
+//
+// Layers are boxes, words and icons that stay editable. Whatever has no such
+// shape (paintings, painters, tilted or filtered widgets) is a picture.
+// To build them in a Figma file, see tool/figma/README.md.
 //
 //   flutter test tool/export_screens_test.dart
 import 'dart:convert';
@@ -18,15 +24,81 @@ import 'package:word_game/game/data.dart';
 import 'package:word_game/game/progress.dart';
 import 'package:word_game/ui/screens/battle_view.dart';
 import 'package:word_game/ui/screens/obstacle_view.dart';
+import 'package:word_game/ui/home_art.dart';
 import 'package:word_game/ui/svg_art.dart';
 import 'package:word_game/ui/theme.dart';
 import 'package:word_game/ui/widgets.dart';
 
+import 'package:word_game/account/progress_cloud.dart';
+
 import '../test/shared/bot.dart';
+import '../test/shared/fake_account.dart';
 import '../test/shared/ui_driver.dart';
 import '../test/support.dart';
 
 const _boundary = Key('shot');
+const _scale = 2.0;
+const _out = 'tool/figma/pictures';
+
+/// Pictures found while walking a screen, drawn to PNG afterwards.
+final _pending = <Map<String, Object?>, ui.Picture Function()>{};
+
+/// A layer holding a picture of what [paint] draws in a box of [size],
+/// placed with [transform] onto the screen.
+Map<String, Object?> _picture(
+  String name,
+  Matrix4 transform,
+  Rect local,
+  void Function(PaintingContext context) paint, {
+  Rect? clip,
+}) {
+  var target = MatrixUtils.transformRect(transform, local);
+  // Whole pixels, kept inside the screen: Figma clips there anyway.
+  target = Rect.fromLTRB(
+    target.left.floorToDouble(),
+    target.top.floorToDouble(),
+    target.right.ceilToDouble(),
+    target.bottom.ceilToDouble(),
+  ).intersect(const Rect.fromLTWH(-24, -24, _width + 48, _height + 48));
+  if (clip != null) target = target.intersect(clip);
+  final node = <String, Object?>{
+    't': 'image',
+    'n': name,
+    'x': _round(target.left),
+    'y': _round(target.top),
+    'w': _round(target.width),
+    'h': _round(target.height),
+  };
+  if (target.width < 1 || target.height < 1) return {...node, 't': 'none'};
+  final root = OffsetLayer();
+  final context = PaintingContext(root, Rect.largest);
+  context.pushTransform(true, Offset.zero, transform, (c, offset) => paint(c));
+  // ignore: invalid_use_of_protected_member
+  context.stopRecordingIfNeeded();
+  final at = target;
+  _pending[node] = () {
+    final builder = ui.SceneBuilder();
+    final outer = Matrix4.diagonal3Values(_scale, _scale, 1)
+      ..translateByDouble(-at.left, -at.top, 0, 1);
+    builder.pushTransform(outer.storage);
+    // ignore: invalid_use_of_protected_member
+    root.addToScene(builder);
+    builder.pop();
+    final scene = builder.build();
+    final image = scene.toImageSync(
+      (at.width * _scale).round(),
+      (at.height * _scale).round(),
+    );
+    scene.dispose();
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImage(image, Offset.zero, Paint());
+    node['pw'] = image.width;
+    node['ph'] = image.height;
+    return recorder.endRecording();
+  };
+  return node;
+}
+
 const _width = 393.0, _height = 852.0;
 
 String _hex(Color c) {
@@ -124,6 +196,142 @@ class _Exporter {
       if (widget.opacity < 1) {
         return group('Faded', {'opacity': widget.opacity});
       }
+    }
+    if (widget is GoldTitle) {
+      final own = box()!;
+      final texts = <Map<String, Object?>>[];
+      void find(Element e) {
+        if (e.widget is RichText && e.renderObject is RenderParagraph) {
+          texts.addAll(
+            _text(e.widget as RichText, e.renderObject! as RenderParagraph),
+          );
+        }
+        e.debugVisitOnstageChildren(find);
+      }
+
+      element.debugVisitOnstageChildren(find);
+      // The dark edge first, then the gold letters over it.
+      final edge = {
+        ...texts.first,
+        'stroke': '#3A1606',
+        'sw': _round(widget.size * 0.1),
+        'fill': '#3A1606',
+        'shadow': [
+          ['#000000BF', 0, 6, 12],
+          ['#FF9A2E59', 0, 0, 28],
+        ],
+      };
+      final face = {
+        ...texts.first,
+        'fill': _hex(widget.colors[1]),
+        'tgrad': [
+          for (var i = 0; i < widget.colors.length; i++)
+            [
+              const [0.2, 0.5, 0.82][i],
+              _hex(widget.colors[i]),
+            ],
+        ],
+      };
+      return [
+        {
+          ..._node('frame', 'Title ${widget.text}', _rect(own)),
+          'c': [edge, face],
+        },
+      ];
+    }
+    if (widget is ImageFiltered ||
+        widget is ColorFiltered ||
+        widget is ShaderMask ||
+        widget is ClipOval ||
+        widget is ClipPath) {
+      bool hasText(Element e) {
+        if (e.widget is RichText && e.widget is! Icon) return true;
+        var found = false;
+        e.debugVisitOnstageChildren((c) => found = found || hasText(c));
+        return found;
+      }
+
+      final own = box();
+      if (own == null) return const [];
+      if (!hasText(element)) {
+        // A flat colour filter or blur: keep the look as one picture.
+        final grow = widget is ImageFiltered ? 18.0 : 0.0;
+        return [
+          _picture(
+            'Picture',
+            own.getTransformTo(root),
+            (Offset.zero & own.size).inflate(grow),
+            (context) => own.paint(context, Offset.zero),
+          ),
+        ];
+      }
+    }
+    // A tab's highlight is painted by its Material, not by a box of its own.
+    if (widget is Ink && widget.decoration is BoxDecoration) {
+      return _decorated(
+        widget.decoration! as BoxDecoration,
+        box()!,
+        children(),
+      );
+    }
+    // The field's fill and border are painted below its words.
+    if (widget is InputDecorator) {
+      final inner = children();
+      return [
+        ...inner.where((n) => n['t'] == 'image'),
+        ...inner.where((n) => n['t'] != 'image'),
+      ];
+    }
+    // Something turned on its side keeps its look only as a picture.
+    if (widget is Transform && widget.transform.entry(1, 0).abs() > 0.01) {
+      final own = box()!;
+      return [
+        _picture(
+          'Tilted',
+          own.getTransformTo(root),
+          (Offset.zero & own.size).inflate(own.size.longestSide * 0.25),
+          (context) => own.paint(context, Offset.zero),
+        ),
+      ];
+    }
+    if (render is RenderImage && render.hasSize) {
+      if (render.image == null) throw StateError('image not loaded: $widget');
+      final provider = element.findAncestorWidgetOfExactType<Image>()?.image;
+      final name = provider is AssetImage
+          ? provider.assetName.split('/').last
+          : 'picture';
+      return [
+        _picture(
+          'Image $name',
+          render.getTransformTo(root),
+          Offset.zero & render.size,
+          (context) => render.paint(context, Offset.zero),
+        ),
+      ];
+    }
+    if (widget is CustomPaint && render is RenderCustomPaint) {
+      final own = box()!;
+      // What a painter draws behind and in front of the child.
+      Map<String, Object?>? painted(CustomPainter? painter, String name) {
+        if (painter == null || own.size.isEmpty) return null;
+        return _picture(
+          name,
+          own.getTransformTo(root),
+          (Offset.zero & own.size).inflate(8),
+          (context) => painter.paint(context.canvas, own.size),
+        );
+      }
+
+      final kind = '${widget.painter ?? widget.foregroundPainter}'
+          .replaceAll(RegExp(r"^Instance of '_?|'$"), '')
+          .replaceAll('Painter', '')
+          .split('(')
+          .first
+          .split('#')
+          .first;
+      final back = painted(widget.painter, 'Drawing $kind');
+      final front = painted(widget.foregroundPainter, 'Drawing $kind');
+      return [?back, ...children(), ?front];
     }
     if (widget is SceneView) {
       final own = box()!;
@@ -227,6 +435,51 @@ class _Exporter {
           ],
       ];
     }
+    if (gradient is RadialGradient) {
+      final center = gradient.center.resolve(TextDirection.ltr);
+      node['radial'] = {
+        'cx': _round((center.x + 1) / 2),
+        'cy': _round((center.y + 1) / 2),
+        'rx': _round(
+          gradient.radius * min(rect.width, rect.height) / rect.width,
+        ),
+        'ry': _round(
+          gradient.radius * min(rect.width, rect.height) / rect.height,
+        ),
+        'stops': [
+          for (var i = 0; i < gradient.colors.length; i++)
+            [
+              gradient.stops?[i] ?? i / max(1, gradient.colors.length - 1),
+              _hex(gradient.colors[i]),
+            ],
+        ],
+      };
+    }
+    if (gradient is LinearGradient) {
+      final from = gradient.begin.resolve(TextDirection.ltr);
+      final to = gradient.end.resolve(TextDirection.ltr);
+      node['axis'] = [
+        (from.x + 1) / 2,
+        (from.y + 1) / 2,
+        (to.x + 1) / 2,
+        (to.y + 1) / 2,
+      ];
+    }
+    if (decoration.boxShadow case final shadows? when shadows.isNotEmpty) {
+      node['shadow'] = [
+        for (final s in shadows)
+          [
+            _hex(s.color),
+            s.offset.dx,
+            s.offset.dy,
+            s.blurRadius,
+            s.spreadRadius,
+          ],
+      ];
+    }
+    if (decoration.image != null) {
+      throw StateError('add decoration images to the export');
+    }
     final border = decoration.border;
     if (border is Border) {
       if (border.isUniform) {
@@ -291,6 +544,9 @@ class _Exporter {
             Icons.lightbulb_outline.codePoint: 'lightbulb_outline',
             Icons.menu_book.codePoint: 'menu_book',
             Icons.person.codePoint: 'person',
+            Icons.settings_rounded.codePoint: 'settings',
+            Icons.person_rounded.codePoint: 'person',
+            Icons.lock_rounded.codePoint: 'lock',
             Icons.play_arrow_rounded.codePoint: 'play_arrow_rounded',
             Icons.shuffle.codePoint: 'shuffle',
             Icons.swap_horiz.codePoint: 'swap_horiz',
@@ -334,6 +590,12 @@ class _Exporter {
         'line': _round(lineHeight * scale),
         'align': render.textAlign.name,
         'multi': lines > 1,
+        if (style.shadows case final shadows? when shadows.isNotEmpty)
+          'shadow': [
+            for (final s in shadows)
+              [_hex(s.color), s.offset.dx, s.offset.dy, s.blurRadius],
+          ],
+        if (style.letterSpacing case final ls? when ls != 0) 'ls': ls,
       },
     ];
   }
@@ -455,8 +717,36 @@ Future<void> _strip(List<String> paths, String out) async {
   File(out).writeAsBytesSync(bytes!.buffer.asUint8List());
 }
 
+/// [node] without the pictures that turned out empty.
+Map<String, Object?> _withoutBlanks(Map<String, Object?> node) => {
+  ...node,
+  if (node['c'] case final List<Map<String, Object?>> children)
+    'c': [
+      for (final child in children)
+        if (child['t'] != 'none') _withoutBlanks(child),
+    ],
+};
+
+/// Pictures decode outside the test's clock: waits for every one on screen.
+Future<void> _loadImages(WidgetTester tester) async {
+  for (var round = 0; round < 3; round++) {
+    final wanted = <(ImageProvider, Element)>[];
+    for (final element in find.byType(Image, skipOffstage: false).evaluate()) {
+      wanted.add(((element.widget as Image).image, element));
+    }
+    await tester.runAsync(() async {
+      for (final (provider, element) in wanted) {
+        await precacheImage(provider, element);
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   testWidgets('export screens', (tester) async {
+    Directory(_out).createSync(recursive: true);
     final flutter = Platform.environment['FLUTTER_ROOT']!;
     await _font('Nunito', [
       for (final w in ['Regular', 'Bold', 'ExtraBold', 'Black'])
@@ -480,8 +770,16 @@ void main() {
       Directory('docs/screenshots/$theme').createSync(recursive: true);
       final colors = theme == 'dark' ? GameColors.dark : GameColors.light;
 
-      Future<void> start(Progress progress, {int seed = 4}) async {
+      Future<void> start(
+        Progress progress, {
+        int seed = 4,
+        FakeAuth? auth,
+      }) async {
         final state = AppState(
+          auth: auth ?? FakeAuth(),
+          cloud: FakeCloud(),
+          accountCache: MemoryAccountCache(),
+          cloudWait: const Duration(milliseconds: 50),
           dictionary: realDictionary,
           art: library,
           store: MemoryStore(),
@@ -502,8 +800,16 @@ void main() {
         // Lets ink splashes and tile animations finish.
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();
+        await _loadImages(tester);
+        _pending.clear();
         final element = tester.element(find.byKey(_boundary));
         final boundary = element.renderObject! as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('docs/screenshots/$theme/$id.png')
+              .writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
         final layers = _Exporter(boundary, library, art).walk(element);
         screens.add({
           'id': id,
@@ -513,10 +819,33 @@ void main() {
           'c': layers,
         });
         await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 2);
-          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('docs/screenshots/$theme/$id.png')
-              .writeAsBytesSync(bytes!.buffer.asUint8List());
+          for (final MapEntry(key: node, value: draw) in _pending.entries) {
+            final picture = draw();
+            final image = await picture.toImage(
+              node['pw']! as int,
+              node['ph']! as int,
+            );
+            final pixels = (await image.toByteData())!.buffer.asUint8List();
+            var blank = true;
+            for (var i = 3; blank && i < pixels.length; i += 4) {
+              blank = pixels[i] < 4;
+            }
+            if (blank) {
+              node['t'] = 'none';
+              continue;
+            }
+            final data = await image.toByteData(format: ui.ImageByteFormat.png);
+            final bytes = data!.buffer.asUint8List();
+            // Named by content, so that a picture used twice is stored once.
+            var hash = 0xcbf29ce484222325;
+            for (final b in bytes) {
+              hash = ((hash ^ b) * 0x100000001b3) & 0x7fffffffffffffff;
+            }
+            final file = '${hash.toRadixString(16)}.png';
+            File('$_out/$file').writeAsBytesSync(bytes);
+            node['src'] = file;
+          }
+          _pending.clear();
         });
       }
 
@@ -621,6 +950,31 @@ void main() {
       await capture('reader_map', '13в Бүтэн үлгэр · зургаас');
 
       await start(Progress());
+      await tester.tapAndSettle(const Key('account-home'));
+      await capture('auth_signin', '22 Нэвтрэх');
+      await tester.tapAndSettle(const Key('auth-toggle'));
+      await capture('auth_register', '23 Бүртгүүлэх');
+      {
+        final auth = FakeAuth()..register('baatar@example.mn', 'secret1');
+        await start(Progress(gold: 320), auth: auth);
+        await tester.tapAndSettle(const Key('account-home'));
+        await tester.enterText(
+          find.byKey(const Key('auth-email')),
+          'baatar@example.mn',
+        );
+        await tester.enterText(
+          find.byKey(const Key('auth-password')),
+          'secret1',
+        );
+        await tester.tapAndSettle(const Key('auth-submit'));
+        await tester.tapAndSettle(const Key('home-shop'));
+        await capture('shop_signed_in', '14б Хэрэглэл · нэвтэрсэн');
+        await tester.tapAndSettle(const Key('back'));
+        await tester.tapAndSettle(const Key('account-home'));
+        await capture('auth_account', '24 Бүртгэл');
+      }
+
+      await start(Progress());
       await tester.tapAndSettle(const Key('play'));
       await openStage();
       await reachBattle(tester);
@@ -685,7 +1039,7 @@ void main() {
         }),
       },
       'art': art.keys.toList(),
-      'screens': screens,
+      'screens': [for (final screen in screens) _withoutBlanks(screen)],
     };
     Directory('tool/figma').createSync(recursive: true);
     File('tool/figma/design.json').writeAsStringSync(jsonEncode(design));

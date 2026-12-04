@@ -56,8 +56,8 @@ flutter test integration_test -d <төхөөрөмжийн id>
 | Файл | Агуулга |
 |---|---|
 | [docs/togloomiin_durem.md](docs/togloomiin_durem.md) | Тоглоомын дүрэм (код үүнийг дагана) |
-| [docs/ugiin_baatar_tailan.pptx](docs/ugiin_baatar_tailan.pptx) | Төслийн тайлан |
-| [docs/figma_svg/](docs/figma_svg) | Дэлгэцүүдийн SVG (Figma руу чирж оруулна) |
+| `docs/ugiin_baatar_tailan.pptx` | Төслийн тайлан (`python3 tool/make_report.py` үүсгэнэ) |
+| [tool/figma/README.md](tool/figma/README.md) | App-ийн дэлгэцүүдийг Figma руу угсрах заавар |
 
 Апп өөрчлөгдсөний дараа дэлгэцийн зураг, тайланг дахин үүсгэнэ:
 
@@ -88,4 +88,3 @@ python3 tool/import_tales.py ../word_battle/assets/data/stories.json
 Үгийн сан: [bataak/dict-mn](https://github.com/bataak/dict-mn), Mozilla Public
 License 2.0, © Batmunkh Dorjgotov (`assets/data/LICENSE-mn_MN-MPL-2.0.txt`).
 Nunito фонт: SIL Open Font License 1.1 (`assets/fonts/Nunito_LICENSE.txt`).
-# word_battle
