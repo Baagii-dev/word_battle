@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../game/models.dart';
 import '../battle_hero.dart';
 import '../scenes.dart';
+import '../story_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -38,9 +39,29 @@ class _StoryViewState extends State<StoryView> {
   bool get _last => _page == _pages.length - 1;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fetch(_page);
+    _fetch(_page + 1);
+  }
+
+  void _fetch(int page) {
+    final picture = storyPicture(
+      widget.stage.id,
+      outro: widget.outro,
+      page: page,
+    );
+    if (picture != null) precacheImage(AssetImage(picture.asset), context);
+  }
+
+  void _turn() {
+    setState(() => _page++);
+    _fetch(_page + 1);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final stage = widget.stage;
-    final boss = stage.steps.whereType<BattleStep>().last.enemy;
     return GameScreen(
       header: ScreenHeader(
         title: !widget.outro
@@ -52,44 +73,41 @@ class _StoryViewState extends State<StoryView> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: isCompact(context) ? 120 : 200,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                SceneBackdrop(stage.scene),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final size = box.maxHeight.clamp(0.0, 190.0);
-                      final hero = size * 0.9;
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // His square is mostly air beside him: let it hang
-                          // over the edge.
-                          Positioned(
-                            left: -hero * 0.18,
-                            bottom: 0,
-                            child: BattleHeroPicture(size: hero),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: EnemyPicture(
-                              art: boss.art,
-                              width: min(box.maxWidth - size * 0.6, size * 1.4),
-                              height: size,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final picture = storyPicture(
+                stage.id,
+                outro: widget.outro,
+                page: _page,
+              );
+              // A painted page is shown whole where the phone has the room.
+              final height = picture != null
+                  ? min(
+                      box.maxWidth / storyPictureAspect,
+                      isCompact(context) ? 160.0 : 320.0,
+                    )
+                  : isCompact(context)
+                  ? 120.0
+                  : 200.0;
+              return AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: height,
+                  width: box.maxWidth,
+                  // One page fades into the next.
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 350),
+                    child: KeyedSubtree(
+                      key: ValueKey(_page),
+                      child: picture != null
+                          ? _Painted(picture)
+                          : _Faceoff(stage: stage),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
         const SizedBox(height: 10),
@@ -173,11 +191,118 @@ class _StoryViewState extends State<StoryView> {
                     ? 'Дуусгах'
                     : 'Замд гарах',
                 key: const Key('story-next'),
-                onPressed: () =>
-                    _last ? widget.onDone() : setState(() => _page++),
+                onPressed: () => _last ? widget.onDone() : _turn(),
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// What happens on a page, as painted for it.
+class _Painted extends StatelessWidget {
+  const _Painted(this.picture);
+
+  final StoryPicture picture;
+
+  /// The size the overlays are placed in; the picture covers the box with it.
+  static const _size = Size(1200, 1200 / storyPictureAspect);
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    // On a short phone the picture is narrower than the page: its own corners.
+    borderRadius: BorderRadius.circular(18),
+    child: FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox.fromSize(
+        key: const Key('story-picture'),
+        size: _size,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              picture.asset,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+            ),
+            if (picture.hero)
+              Positioned(
+                left: -_size.height * 0.16,
+                bottom: 0,
+                child: BattleHeroPicture(size: _size.height * 0.9),
+              ),
+            for (final word in picture.words)
+              Align(
+                alignment: word.at,
+                child: Text(
+                  word.text,
+                  textScaler: TextScaler.noScaling,
+                  style:
+                      textStyle(
+                        word.size,
+                        weight: FontWeight.w900,
+                        color: const Color(0xFF8A4B00),
+                      ).copyWith(
+                        shadows: const [
+                          Shadow(color: Color(0xFFFFF2B0), blurRadius: 24),
+                          Shadow(color: Color(0xFFFFD66B), blurRadius: 48),
+                        ],
+                      ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The hero facing the stage's enemy, for a page without its own picture.
+class _Faceoff extends StatelessWidget {
+  const _Faceoff({required this.stage});
+
+  final Stage stage;
+
+  @override
+  Widget build(BuildContext context) {
+    final boss = stage.steps.whereType<BattleStep>().last.enemy;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SceneBackdrop(stage.scene),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final size = box.maxHeight.clamp(0.0, 190.0);
+              final hero = size * 0.9;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // His square is mostly air beside him: let it hang over
+                  // the edge.
+                  Positioned(
+                    left: -hero * 0.18,
+                    bottom: 0,
+                    child: BattleHeroPicture(size: hero),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: EnemyPicture(
+                      art: boss.art,
+                      width: min(box.maxWidth - size * 0.6, size * 1.4),
+                      height: size,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );

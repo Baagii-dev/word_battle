@@ -1,11 +1,16 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:word_game/app_state.dart';
 import 'package:word_game/game/data.dart';
 import 'package:word_game/game/models.dart';
 import 'package:word_game/ui/battle_hero.dart';
 import 'package:word_game/ui/scenes.dart';
+import 'package:word_game/ui/screens/story_view.dart';
 import 'package:word_game/ui/svg_art.dart';
+import 'package:word_game/ui/theme.dart';
 
 import 'shared/ui_driver.dart';
 import 'support.dart';
@@ -249,18 +254,45 @@ void main() {
     expect(dx(tester), 0);
   });
 
-  testWidgets('the story pages show the paintings', (tester) async {
-    await start(tester);
-    await tester.tapAndSettle(const Key('play'));
-    await tester.tapAndSettle(const Key('stage-1'));
+  testWidgets('a story page without its own picture shows the two foes', (
+    tester,
+  ) async {
+    // Every stage of the game is painted: this one is not part of it.
+    final unpainted = Stage(
+      id: 999,
+      tale: stages.first.tale,
+      scene: stages.first.scene,
+      steps: stages.first.steps,
+    );
+    final state = AppState(
+      dictionary: realDictionary,
+      art: realArt(),
+      store: MemoryStore(),
+      random: Random(1),
+    );
+    await tester.pumpWidget(
+      AppScope(
+        state: state,
+        child: ArtScope(
+          library: state.art,
+          child: MaterialApp(
+            theme: appTheme(Brightness.dark),
+            home: StoryView(stage: unpainted, outro: false, onDone: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('story-text')), findsOneWidget);
+    expect(find.byKey(const Key('story-picture')), findsNothing);
     expect(find.byType(BattleHeroPicture), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(EnemyPicture),
         matching: find.byType(Image),
       ),
-      findsOneWidget,
+      // A foe with a glow is its picture twice.
+      findsWidgets,
     );
   });
 }
