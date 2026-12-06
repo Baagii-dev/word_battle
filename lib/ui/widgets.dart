@@ -8,6 +8,7 @@ import '../app_state.dart';
 import '../game/board.dart';
 import '../game/data.dart';
 import '../game/letters.dart';
+import 'home_art.dart' show homeBackdropAsset;
 import 'svg_art.dart';
 import 'theme.dart';
 
@@ -63,7 +64,8 @@ class _BouncyState extends State<Bouncy> with SingleTickerProviderStateMixin {
 /// Short phones get smaller tiles and buttons so the board still fits.
 bool isCompact(BuildContext context) => MediaQuery.sizeOf(context).height < 720;
 
-/// Full screen with the night background and 16 px side padding.
+/// Full screen on the painted steppe, with 16 px side padding: frosted cream
+/// glass in the light theme, dark glass in the dark.
 class GameScreen extends StatelessWidget {
   const GameScreen({super.key, required this.children, this.header});
 
@@ -71,28 +73,96 @@ class GameScreen extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: Theme.of(context).brightness == Brightness.dark
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark,
-    child: Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (header != null) ...[header!, const SizedBox(height: 10)],
-                  ...children,
-                ],
+  Widget build(BuildContext context) => PaintedTheme(
+    child: Builder(
+      builder: (context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: context.colors.background,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              const PaintedBackdrop(),
+              SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (header != null) ...[
+                            header!,
+                            const SizedBox(height: 10),
+                          ],
+                          ...children,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The painted steppe at dusk, washed so that cards and text read on it:
+/// with warm light in the light theme, darkened in the dark.
+class PaintedBackdrop extends StatelessWidget {
+  const PaintedBackdrop({super.key});
+
+  static const _night = [
+    Color(0xF0070A1C),
+    Color(0xA6070A1C),
+    Color(0xA6070A1C),
+    Color(0xF0070A1C),
+  ];
+  static const _day = [
+    Color(0xF5F7EEDC),
+    Color(0xA6F7EEDC),
+    Color(0xA6F7EEDC),
+    Color(0xF5F7EEDC),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Stack(
+      children: [
+        // Zoomed so that the horses and the mountains are in view.
+        Positioned(
+          left: box.maxWidth * -0.23,
+          top: box.maxHeight * -0.27,
+          width: box.maxWidth * 1.93,
+          height: box.maxHeight * 1.34,
+          child: Image.asset(
+            homeBackdropAsset,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: Theme.of(context).brightness == Brightness.dark
+                    ? _night
+                    : _day,
+                stops: const [0, 0.25, 0.7, 1],
               ),
             ),
           ),
         ),
-      ),
+      ],
     ),
   );
 }

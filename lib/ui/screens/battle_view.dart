@@ -121,7 +121,11 @@ class _BattleViewState extends State<BattleView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Glass under the picture, light or dark with the theme.
+  Widget build(BuildContext context) =>
+      PaintedTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final (caption, captionColor) = _caption;
     final over = battle.isOver;
     final compact = isCompact(context);

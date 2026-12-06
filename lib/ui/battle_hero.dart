@@ -2,17 +2,67 @@
 // while waiting, lunges when its blow lands, flinches when struck and slumps
 // when defeated.
 //
-// The gear the player wears is not on the painted hero; the shop still draws
-// the hero with it.
+// Once the gear paintings are in (see [wornPaintings]), the painted hero
+// wears what the player has equipped; until then he is shown fully geared.
 import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
+import '../game/models.dart';
 import 'svg_art.dart';
 
 const battleHeroAsset = 'assets/images/hero.png';
+
+/// The hero painted without gear: [battleHeroAsset] at twice its size, with
+/// transparent rows added above the head so tall hats fit.
+const heroBaseAsset = 'assets/images/hero_base.png';
+
+/// How much taller [heroBaseAsset]'s frame is than the hero in it (2180 rows
+/// for 2000): the picture is scaled up by this, from the feet, so that the
+/// hero stands as tall as in [battleHeroAsset] and a hat may rise above the
+/// box.
+const _baseHeadroom = 2180 / 2000;
+
+/// Items painted as worn by the hero: `assets/images/worn_<id>.png`, the same
+/// frame as [heroBaseAsset], transparent but for the item (see
+/// tool/place_worn.py). Add an item's id here once its layer is in; while
+/// this is empty the hero stays [battleHeroAsset].
+const wornPaintings = <String>{
+  'cap',
+  'helmet',
+  'bow',
+  'amulet',
+  'snuff',
+  'boots',
+  'mail',
+  'deel',
+};
+
+String wornAsset(String id) => 'assets/images/worn_$id.png';
+
+/// Back to front: the robe under everything, the weapon on top.
+const _wornOrder = [
+  Slot.armor,
+  Slot.boots,
+  Slot.charm,
+  Slot.helmet,
+  Slot.weapon,
+];
+
+/// The pictures that make up the painted hero wearing [equipped], back to
+/// front.
+List<String> heroPaintingLayers(Map<Slot, String> equipped) {
+  if (wornPaintings.isEmpty) return const [battleHeroAsset];
+  return [
+    heroBaseAsset,
+    for (final slot in _wornOrder)
+      if (equipped[slot] case final id? when wornPaintings.contains(id))
+        wornAsset(id),
+  ];
+}
 
 /// The painted picture of an enemy, assets/images/«art».png.
 class EnemyPainting {
@@ -116,10 +166,19 @@ class BattleHeroPicture extends StatelessWidget {
   final Color? glow;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: _Standing(battleHeroAsset, height: size, glow: glow),
-  );
+  Widget build(BuildContext context) {
+    final equipped = AppScope.maybeOf(context)?.progress.equipped ?? const {};
+    final layers = heroPaintingLayers(equipped);
+    return SizedBox.square(
+      dimension: size,
+      child: _Standing.layers(
+        layers,
+        height: size,
+        glow: glow,
+        headroom: layers.first == heroBaseAsset ? _baseHeadroom : 1,
+      ),
+    );
+  }
 }
 
 /// An enemy in a box [width] wide and [height] high: painted if there is a
@@ -156,9 +215,23 @@ class EnemyPicture extends StatelessWidget {
 /// A painted picture whose lowest point is on the ground line of a box
 /// [height] high.
 class _Standing extends StatelessWidget {
-  const _Standing(this.asset, {required this.height, this.lift = 0, this.glow});
+  _Standing(String asset, {required this.height, this.lift = 0, this.glow})
+    : layers = [asset],
+      headroom = 1;
 
-  final String asset;
+  /// Pictures of one frame stacked back to front.
+  const _Standing.layers(
+    this.layers, {
+    required this.height,
+    this.glow,
+    this.headroom = 1,
+  }) : lift = 0;
+
+  /// The frame's height over the figure's: the picture is scaled up by this
+  /// from the feet.
+  final double headroom;
+
+  final List<String> layers;
   final double height;
 
   /// How far above the ground it hovers, as a part of [height].
@@ -167,33 +240,61 @@ class _Standing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picture = Image.asset(
+    Widget image(String asset) => Image.asset(
       asset,
       fit: BoxFit.contain,
       alignment: Alignment.bottomCenter,
       filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
       excludeFromSemantics: true,
     );
+    final stacked = layers.length == 1
+        ? image(layers.single)
+        : Stack(
+            fit: StackFit.expand,
+            children: [for (final l in layers) image(l)],
+          );
+    final picture = headroom == 1
+        ? stacked
+        : Transform.scale(
+            scale: headroom,
+            alignment: Alignment.bottomCenter,
+            child: stacked,
+          );
     final glow = this.glow;
     return Padding(
       padding: EdgeInsets.only(bottom: height * (_belowFeet / _artSide + lift)),
-      child: glow == null
-          ? picture
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                // The same picture in one colour, blurred, behind itself.
-                ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                  child: ColorFiltered(
-                    colorFilter: ColorFilter.mode(glow, BlendMode.srcIn),
-                    child: picture,
-                  ),
-                ),
-                picture,
-              ],
-            ),
+      // Putting gear on or off fades the hero from one look to the next.
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        // Fill the box as the picture alone would, not centre it.
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: KeyedSubtree(
+          key: ValueKey(layers.join('|')),
+          child: _withGlow(picture, glow),
+        ),
+      ),
     );
+  }
+
+  Widget _withGlow(Widget picture, Color? glow) {
+    return glow == null
+        ? picture
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              // The same picture in one colour, blurred, behind itself.
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(glow, BlendMode.srcIn),
+                  child: picture,
+                ),
+              ),
+              picture,
+            ],
+          );
   }
 }
 

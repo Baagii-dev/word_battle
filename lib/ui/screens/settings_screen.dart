@@ -39,7 +39,11 @@ class SettingsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Reads the painted screens' colours, like the rest of the screen.
+  Widget build(BuildContext context) =>
+      PaintedTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final state = AppScope.of(context);
     final progress = state.progress;
     Widget toggle(Key key, String label, bool value, void Function(bool) set) =>

@@ -174,7 +174,12 @@ class GameLogo extends StatelessWidget {
       GoldTitle('ҮГИЙН', size: 82),
       GoldTitle('ДОМОГ', size: 74),
       SizedBox(height: 14),
-      CustomPaint(size: Size(250, 22), painter: _SwordPainter()),
+      Image(
+        image: AssetImage(logoSwordAsset),
+        width: 240,
+        height: 56,
+        filterQuality: FilterQuality.medium,
+      ),
     ],
   );
 }
@@ -223,39 +228,9 @@ class _KnotPainter extends CustomPainter {
   bool shouldRepaint(_KnotPainter oldDelegate) => false;
 }
 
-/// A sword lying under the name, drawn in a 460 x 40 box.
-class _SwordPainter extends CustomPainter {
-  const _SwordPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 460, size.height / 40);
-    final blade = Path()
-      ..moveTo(0, 20)
-      ..cubicTo(80, 12, 260, 12, 360, 16)
-      ..lineTo(360, 24)
-      ..cubicTo(260, 28, 80, 28, 0, 20)
-      ..close();
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = const Color(0xFF3A1606);
-    void part(Path path, Color color) => canvas
-      ..drawPath(path, Paint()..color = color)
-      ..drawPath(path, edge);
-
-    part(blade, const Color(0xFFDCE3EC));
-    part(Path()..addRect(const Rect.fromLTWH(362, 4, 10, 32)), AppColors.gold);
-    part(
-      Path()..addRect(const Rect.fromLTWH(372, 14, 58, 12)),
-      const Color(0xFF7A3B18),
-    );
-    part(Path()..addOval(const Rect.fromLTWH(430, 8, 24, 24)), AppColors.gold);
-  }
-
-  @override
-  bool shouldRepaint(_SwordPainter oldDelegate) => false;
-}
+/// The painted sword lying under the name, cut from item_sword.png and laid
+/// flat, 750 x 175.
+const logoSwordAsset = 'assets/images/logo_sword.png';
 
 /// A slow swell, a rest, and again. A movement that never stopped would redraw
 /// the screen for ever (and widget tests would never settle).

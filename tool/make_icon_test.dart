@@ -55,6 +55,11 @@ Future<Size> _write(
       ),
     ),
   );
+  // The logo's sword is a painting: load it before taking the picture.
+  await tester.runAsync(
+    () => precacheImage(const AssetImage(logoSwordAsset), key.currentContext!),
+  );
+  await tester.pump();
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {

@@ -19,7 +19,11 @@ class ReaderScreen extends StatelessWidget {
   ).push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(stage: stage)));
 
   @override
-  Widget build(BuildContext context) {
+  // Reads the painted screens' colours, like the rest of the screen.
+  Widget build(BuildContext context) =>
+      PaintedTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final tale = stage.tale;
     final sections = [
       ('Эхлэл', tale.intro),

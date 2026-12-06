@@ -10,7 +10,11 @@ void main() {
     for (final id in paintedItems) {
       expect(ids, contains(id), reason: 'no item with id $id');
       final item = itemById(id);
-      expect(File(itemPaintingAsset(item)).existsSync(), isTrue, reason: itemPaintingAsset(item));
+      expect(
+        File(itemPaintingAsset(item)).existsSync(),
+        isTrue,
+        reason: itemPaintingAsset(item),
+      );
     }
   });
 }

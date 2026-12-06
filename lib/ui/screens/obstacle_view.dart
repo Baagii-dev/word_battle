@@ -79,7 +79,11 @@ class _ObstacleViewState extends State<ObstacleView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Reads the painted screens' colours, like the rest of the screen.
+  Widget build(BuildContext context) =>
+      PaintedTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final obstacle = run.obstacle;
     final solved = run.solved;
     return GameScreen(

@@ -13,6 +13,8 @@ void main() {
   for (final (name, c) in [
     ('light', GameColors.light),
     ('dark', GameColors.dark),
+    ('night', GameColors.night),
+    ('day', GameColors.day),
   ]) {
     test('$name theme text is readable', () {
       final pairs = <String, (Color, Color)>{
