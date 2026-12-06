@@ -7,6 +7,7 @@ import '../home_art.dart';
 import '../theme.dart';
 import '../theme_button.dart';
 import 'auth_screen.dart';
+import 'guide_screen.dart';
 import 'map_screen.dart';
 import 'rules_screen.dart';
 import 'settings_screen.dart';
@@ -18,6 +19,17 @@ class HomeScreen extends StatelessWidget {
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  /// The first «Тоглох» explains how to play; later ones go to the map.
+  void _play(BuildContext context) {
+    final state = AppScope.of(context);
+    if (state.progress.guideSeen) {
+      _open(context, const MapScreen());
+    } else {
+      state.markGuideSeen();
+      _open(context, const GuideScreen());
+    }
+  }
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -82,10 +94,7 @@ class HomeScreen extends StatelessWidget {
       ),
       const Expanded(child: HomeStage()),
       const SizedBox(height: 8),
-      PlayButton(
-        key: const Key('play'),
-        onPressed: () => _open(context, const MapScreen()),
-      ),
+      PlayButton(key: const Key('play'), onPressed: () => _play(context)),
       const SizedBox(height: 14),
       Row(
         children: [

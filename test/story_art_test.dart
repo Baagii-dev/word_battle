@@ -84,7 +84,7 @@ void main() {
           cleared: {for (var i = chapter ? 101 : 1; i < stage; i++) i},
         ),
       );
-      await tester.tapAndSettle(const Key('play'));
+      await tester.play();
       if (chapter) await tester.tapAndSettle(const Key('book-chronicle'));
       await tester.tapAndSettle(Key('stage-$stage'));
 

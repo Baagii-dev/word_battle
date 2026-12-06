@@ -75,13 +75,13 @@ void main() {
     await tester.tapAndSettle(const Key('home-shop'));
     expect(find.text('Хэрэглэл'), findsOneWidget);
     await tester.tapAndSettle(const Key('back'));
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     expect(find.text('Аяллын зам'), findsOneWidget);
   });
 
   testWidgets('locked stages cannot be opened', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-2'));
     expect(find.text('Аяллын зам'), findsOneWidget);
     expect(find.byKey(const Key('attack')), findsNothing);
@@ -89,7 +89,7 @@ void main() {
 
   testWidgets('building, removing and rejecting a word', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     expect(find.text('140 / 140'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('swapping and shuffling spend gold', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     // 30 to start with and 5 for each of the four obstacles.
@@ -133,7 +133,7 @@ void main() {
 
   testWidgets('leaving a stage asks first and saves nothing', (tester) async {
     final state = await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     await tester.tapAndSettle(const Key('shuffle'));
@@ -150,7 +150,7 @@ void main() {
 
   testWidgets('defeat keeps progress and offers a retry', (tester) async {
     final state = await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     for (
@@ -177,7 +177,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     final pages = stages.first.tale.intro;
     for (final (i, page) in pages.indexed) {
@@ -220,7 +220,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await tester.tapAndSettle(const Key('story-skip'));
     // The player has to find the word in the plain sentence.
@@ -241,7 +241,7 @@ void main() {
 
   testWidgets('without coins the cipher stays closed', (tester) async {
     await start(tester, progress: Progress(gold: cipherCost - 1));
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await tester.tapAndSettle(const Key('story-skip'));
     await tester.tapAndSettle(const Key('cipher'));
@@ -253,7 +253,7 @@ void main() {
     tester,
   ) async {
     final state = await start(tester, progress: veteran()..cleared.clear());
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     for (
@@ -276,7 +276,7 @@ void main() {
 
   testWidgets('hints are free and run out after three', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     for (var left = 2; left >= 0; left--) {
@@ -312,7 +312,7 @@ void main() {
       await tester.tapAndSettle(const Key('attack'));
     }
 
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await tester.tapAndSettle(const Key('story-skip'));
     await rejectAWord();
@@ -331,7 +331,7 @@ void main() {
     expect(state.progress.haptics, isFalse);
     await tester.tapAndSettle(const Key('back'));
     calls.clear();
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await tester.tapAndSettle(const Key('story-skip'));
     await rejectAWord();
@@ -372,7 +372,7 @@ void main() {
     tester,
   ) async {
     await start(tester, progress: Progress(cleared: {1}));
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-2'));
     await tester.tapAndSettle(const Key('story-skip'));
     expect(find.text('Цангаа'), findsOneWidget);
@@ -398,7 +398,7 @@ void main() {
       },
     );
     final state = await start(tester, progress: veteran()..cleared.clear());
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     expect(find.byKey(const Key('stage-101')), findsNothing);
     await tester.tapAndSettle(const Key('book-chronicle'));
     expect(find.byKey(const Key('stage-1')), findsNothing);
@@ -441,7 +441,7 @@ void main() {
 
   testWidgets('the last page opens the whole tale as one text', (tester) async {
     final state = await start(tester, progress: veteran()..cleared.clear());
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     for (
@@ -492,7 +492,7 @@ void main() {
     tester,
   ) async {
     await start(tester, progress: Progress(cleared: {1, 101}));
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     // Only finished stories: the others would give their words away.
     expect(find.byKey(const Key('read-1')), findsOneWidget);
     expect(find.byKey(const Key('read-2')), findsNothing);
@@ -517,7 +517,7 @@ void main() {
   testWidgets('a whole game from the first stage to the last', (tester) async {
     // A well equipped hero, so the run tests the flow rather than the balance.
     final state = await start(tester, progress: veteran()..cleared.clear());
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     for (var stage = 1; stage <= 5; stage++) {
       await playStage(tester, state);
@@ -533,7 +533,7 @@ void main() {
 
   testWidgets('all twelve chapters, one after another', (tester) async {
     final state = await start(tester, progress: veteran()..cleared.clear());
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('book-chronicle'));
     await tester.tapAndSettle(const Key('stage-101'));
     for (final stage in chronicle) {
@@ -621,7 +621,7 @@ void main() {
         await tester.tapAndSettle(const Key('back'));
         await tester.tapAndSettle(const Key('settings'));
         await tester.tapAndSettle(const Key('back'));
-        await tester.tapAndSettle(const Key('play'));
+        await tester.play();
         for (var stage = 5; stage >= 1; stage--) {
           await tester.scrollUntilVisible(find.byKey(Key('stage-$stage')), 80);
           await tester.ensureVisible(find.byKey(Key('stage-$stage')));

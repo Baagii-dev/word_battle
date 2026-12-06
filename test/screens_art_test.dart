@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('an obstacle is met by the painted hero', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await tester.tapAndSettle(const Key('story-skip'));
     expect(find.byKey(const Key('cipher')), findsOneWidget);

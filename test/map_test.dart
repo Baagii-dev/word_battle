@@ -25,7 +25,7 @@ void main() {
     tester,
   ) async {
     await start(tester, progress: Progress(cleared: {1}));
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
 
     for (var id = 1; id < 5; id++) {
       expect(height(tester, id), greaterThan(height(tester, id + 1)));
@@ -47,7 +47,7 @@ void main() {
       tester,
       progress: Progress(cleared: {for (var id = 101; id <= 108; id++) id}),
     );
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('book-chronicle'));
     expect(chronicle.length, 12);
     expect(visible(tester, 109), isTrue);
@@ -60,7 +60,7 @@ void main() {
 
   testWidgets('tapping the name opens the stage too', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tap(find.textContaining('1. ${stages.first.name}'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('story-text')), findsOneWidget);

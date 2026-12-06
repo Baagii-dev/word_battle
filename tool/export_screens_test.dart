@@ -838,7 +838,7 @@ void main() {
       await capture('settings', '17 Тохиргоо');
 
       await start(Progress());
-      await tester.tapAndSettle(const Key('play'));
+      await tester.play();
       await tester.tapAndSettle(const Key('book-chronicle'));
       await capture('chronicle_map', '18 Нууц товчоо');
       await tester.tapAndSettle(const Key('stage-101'));
@@ -870,7 +870,7 @@ void main() {
       while (true) {
         expect(++seed, lessThan(400), reason: 'no two-word victory found');
         await start(Progress(), seed: seed);
-        await tester.tapAndSettle(const Key('play'));
+        await tester.play();
         await openStage();
         await reachBattle(tester);
         var words = 0;
@@ -883,7 +883,7 @@ void main() {
         if (words == 2 && find.text('Ялалт!').evaluate().isNotEmpty) break;
       }
       await start(Progress(), seed: seed);
-      await tester.tapAndSettle(const Key('play'));
+      await tester.play();
       await capture('map', '02 Аяллын зам');
       await tester.tapAndSettle(const Key('stage-1'));
       await capture('story', '03 Үлгэр');
@@ -948,8 +948,13 @@ void main() {
         await capture('auth_account', '24 Бүртгэл');
       }
 
+      // A new player's first «Тоглох» (the screens above skip it).
       await start(Progress());
       await tester.tapAndSettle(const Key('play'));
+      await capture('guide', '25 Заавар');
+
+      await start(Progress());
+      await tester.play();
       await openStage();
       await reachBattle(tester);
       for (

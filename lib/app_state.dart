@@ -137,7 +137,14 @@ class AppState extends ChangeNotifier {
       theme: progress.theme,
       sound: progress.sound,
       haptics: progress.haptics,
+      guideSeen: progress.guideSeen,
     );
+    return commit();
+  }
+
+  /// The first «Тоглох» shows how to play; this keeps it from showing again.
+  Future<void> markGuideSeen() {
+    progress.guideSeen = true;
     return commit();
   }
 
@@ -260,7 +267,8 @@ class AppState extends ChangeNotifier {
   static Progress _copyOf(Progress p) =>
       Progress.fromJson(p.toJson())..savedAt = 0;
 
-  /// Sound, vibration and theme belong to the device, not to an account.
+  /// Sound, vibration, theme and having read the guide belong to the device,
+  /// not to an account.
   static void _shareDeviceSettings({
     required Progress from,
     required Progress to,
@@ -268,7 +276,8 @@ class AppState extends ChangeNotifier {
     to
       ..theme = from.theme
       ..sound = from.sound
-      ..haptics = from.haptics;
+      ..haptics = from.haptics
+      ..guideSeen = from.guideSeen || to.guideSeen;
   }
 
   // ---------------------------------------------------------- premium gear

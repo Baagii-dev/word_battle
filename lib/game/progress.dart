@@ -19,6 +19,7 @@ class Progress {
     this.theme = 'system',
     this.sound = true,
     this.haptics = true,
+    this.guideSeen = false,
     this.savedAt = 0,
   }) : owned = owned ?? {},
        equipped = equipped ?? {},
@@ -38,6 +39,9 @@ class Progress {
   String theme;
   bool sound;
   bool haptics;
+
+  /// The first «Тоглох» shows how to play; once seen, it goes straight on.
+  bool guideSeen;
 
   int get level => 1 + xp ~/ xpPerLevel;
 
@@ -84,6 +88,7 @@ class Progress {
     'theme': theme,
     'sound': sound,
     'haptics': haptics,
+    'guideSeen': guideSeen,
     'savedAt': savedAt,
   };
 
@@ -98,15 +103,21 @@ class Progress {
     (json['equipped'] as Map? ?? const {}).forEach((_, id) {
       if (owned.contains(id)) equipped[known[id]!.slot] = id as String;
     });
+    final xp = max(0, json['xp'] as int? ?? 0);
+    final cleared = {
+      ...(json['cleared'] as List? ?? const []).whereType<int>(),
+    };
     return Progress(
       gold: max(0, json['gold'] as int? ?? startingGold),
-      xp: max(0, json['xp'] as int? ?? 0),
+      xp: xp,
       owned: owned,
       equipped: equipped,
-      cleared: {...(json['cleared'] as List? ?? const []).whereType<int>()},
+      cleared: cleared,
       theme: json['theme'] as String? ?? 'system',
       sound: json['sound'] as bool? ?? true,
       haptics: json['haptics'] as bool? ?? true,
+      // A save from before the guide: someone who has played knows how.
+      guideSeen: json['guideSeen'] as bool? ?? (xp > 0 || cleared.isNotEmpty),
       savedAt: max(0, json['savedAt'] as int? ?? 0),
     );
   }

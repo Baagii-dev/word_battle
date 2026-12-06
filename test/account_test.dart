@@ -240,6 +240,25 @@ void main() {
       expect(state.themeMode, ThemeMode.dark);
     });
 
+    test('having read the guide belongs to the device too', () async {
+      final auth = FakeAuth();
+      final who = auth.register('me@mn.mn', 'secret1');
+      // An account saved on another phone, where the guide was not read.
+      final cloud = FakeCloud()
+        ..docs[who.uid] = Progress(gold: 500, savedAt: 5000).toJson();
+      final state = make(
+        auth: auth,
+        cloud: cloud,
+        guest: Progress(guideSeen: true),
+      );
+
+      await state.signIn('me@mn.mn', 'secret1');
+      expect(state.progress.gold, 500);
+      expect(state.progress.guideSeen, isTrue);
+      await state.signOut();
+      expect(state.progress.guideSeen, isTrue);
+    });
+
     test(
       'signing in again restores the account, signing out never deletes',
       () async {

@@ -53,7 +53,7 @@ void main() {
 
     await tester.pumpWidget(WordGameApp(state: state));
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     for (var stage = 1; stage <= 5; stage++) {
       await playStage(tester, state);

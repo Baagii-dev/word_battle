@@ -154,7 +154,7 @@ void main() {
 
   testWidgets('the battle screen shows the painted hero', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     expect(find.byType(BattleHeroPicture), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    await tester.tapAndSettle(const Key('play'));
+    await tester.play();
     await tester.tapAndSettle(const Key('stage-1'));
     await reachBattle(tester);
     expect(find.byType(LivingFigure), findsNWidgets(2));

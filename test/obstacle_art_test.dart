@@ -58,7 +58,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tester.tapAndSettle(const Key('play'));
+      await tester.play();
       if (book != null) await tester.tapAndSettle(Key(book));
       await tester.tapAndSettle(Key('stage-$stage'));
       await tester.tapAndSettle(const Key('story-skip'));

@@ -13,6 +13,15 @@ extension Taps on WidgetTester {
     await tap(find.byKey(key));
     await pumpAndSettle();
   }
+
+  /// Presses «Тоглох». A first-time player reads the guide through, as in the
+  /// game.
+  Future<void> play() async {
+    await tapAndSettle(const Key('play'));
+    if (find.byKey(const Key('guide-start')).evaluate().isNotEmpty) {
+      await tapAndSettle(const Key('guide-start'));
+    }
+  }
 }
 
 String textOf(WidgetTester tester, String key) =>
