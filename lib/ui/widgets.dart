@@ -4,12 +4,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../app_state.dart';
 import '../game/board.dart';
-import '../game/data.dart';
 import '../game/letters.dart';
 import 'home_art.dart' show homeBackdropAsset;
-import 'svg_art.dart';
 import 'theme.dart';
 
 /// Sinks a little under the finger and comes back when let go. It only
@@ -760,22 +757,6 @@ class Panel extends StatelessWidget {
     ),
     child: child,
   );
-}
-
-/// The hero as currently equipped.
-class HeroView extends StatelessWidget {
-  const HeroView({super.key, required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    return ArtView.layered(
-      state.heroLayers(state.progress.equipped.values.map(itemById)),
-      size: size,
-    );
-  }
 }
 
 /// A result card shown over the board once a step is done.

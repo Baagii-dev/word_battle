@@ -37,22 +37,6 @@ def shadow():
 
 ART = {}
 
-# Hero: layered so equipment can be drawn on top.
-ART['hero'] = [
-    shadow(),
-    r(45, 90, 12, 20, '#5A3A22', 3), r(63, 90, 12, 20, '#5A3A22', 3),
-    p('M42 56 C42 48 78 48 78 56 L86 96 L34 96 Z', '#2E7DB5'),
-    p('M48 52 L74 66 L72 72 L46 58 Z', '#E9B44C'),
-    r(39, 74, 42, 8, '#E9772E', 3),
-    p('M42 58 C32 62 28 74 32 80 L40 78 L46 66 Z', '#2E7DB5'),
-    p('M78 58 C88 62 92 74 88 80 L80 78 L74 66 Z', '#2E7DB5'),
-    c(34, 82, 5, '#F0B98D'), c(86, 82, 5, '#F0B98D'),
-    c(60, 36, 18, '#F0B98D'),
-    p('M42 34 C42 14 78 14 78 34 C70 26 50 26 42 34 Z', '#2B1B12'),
-    c(53, 38, 2.4, INK, None), c(67, 38, 2.4, INK, None),
-    p('M54 46 Q60 50 66 46', 'none'),
-    c(49, 44, 3, '#E8836B88', None), c(71, 44, 3, '#E8836B88', None),
-]
 ART['gear_cap'] = [
     p('M40 30 C40 14 52 6 60 4 C68 6 80 14 80 30 Z', '#8A5A33'),
     r(38, 26, 44, 8, '#D9C3A0', 4), c(60, 5, 4, '#B8402A'),
@@ -630,62 +614,6 @@ ART['trial_desert'] = _trial('#D9A05B', '#F7DCA8', '#E53935', [
 ART['trial_forget'] = _trial('#C9CDD2', '#FFFFFF', '#4A3860', [
     r(90, 8, 22, 28, '#F4E4C1', 2), p('M94 16 L104 16 M94 23 L100 23', 'none', '#B9A27A', 2),
     c(112, 44, 3, '#F4E4C1', None), c(100, 50, 2, '#F4E4C1', None)])
-
-# ---- Scene backgrounds (after word_battle's SceneBackground) ---------------
-# Drawn on the same 120x120 canvas; SceneView crops them to cover any box,
-# keeping the bottom edge, so everything important sits low or to the right.
-GROUND = 86
-
-
-def _scene(sky, orb, far, mid, ground, extra=()):
-    top, middle, low = sky
-    parts = [
-        r(0, 0, 120, 40, top, 0, None), r(0, 39, 120, 24, middle, 0, None), r(0, 62, 120, 26, low, 0, None),
-        c(94, 38, 13, orb + '38', None), c(94, 38, 7, orb, None),
-        *far, *mid,
-        r(0, GROUND, 120, 12, ground[0], 0, None), r(0, GROUND + 11, 120, 12, ground[1], 0, None),
-        r(0, GROUND + 22, 120, 12, ground[2], 0, None),
-        *extra,
-    ]
-    return parts
-
-
-def _ridge(color, d):
-    return [p(d, color, None)]
-
-
-def _stars(color='#FFFFFFB3'):
-    spots = ((8, 14), (22, 30), (34, 8), (46, 40), (58, 18), (70, 32), (76, 8), (104, 16), (112, 44), (14, 48), (64, 52), (40, 22))
-    return [c(x, y, .7, color, None) for x, y in spots]
-
-
-_FAR_ROUND = 'M0 87 L0 70 Q20 58 40 70 Q60 80 80 68 Q100 58 120 70 L120 87 Z'
-_MID_ROUND = 'M0 87 L0 80 Q16 72 32 80 Q48 87 64 79 Q82 72 98 80 Q110 85 120 79 L120 87 Z'
-_PEAKS = 'M0 87 L0 72 L14 54 L32 70 L50 48 L70 69 L86 56 L106 73 L120 63 L120 87 Z'
-_SNOW = [p(d, '#F4F9FC', None) for d in ('M14 54 L9 61 L13 59 L16 62 L20 60 Z', 'M50 48 L44 56 L49 54 L52 57 L57 55 Z', 'M86 56 L81 62 L85 61 L88 63 L92 61 Z')]
-_GER = [
-    p('M10 80 Q22 70 34 80 Z', '#E9DFC8', None), r(12, 80, 20, 9, '#F4EDDC', 0, None),
-    r(12, 82, 20, 1.6, '#1F5FA8', 0, None), r(20, 82, 4, 7, '#A3271F', 0, None), c(22, 75, 1.3, '#9A6B45', None),
-]
-
-ART['scene_steppe'] = _scene(('#1E5FA8', '#56A8E8', '#B5E3FA'), '#FFE07D', _ridge('#6B8FB8', _FAR_ROUND),
-                             _ridge('#88B653', _MID_ROUND), ('#97C956', '#72A83A', '#3E681E'), _GER)
-ART['scene_night'] = _scene(('#071124', '#122647', '#1E3B63'), '#FFF3C4', _ridge('#1C3352', _FAR_ROUND),
-                            _stars() + _ridge('#14263E', _MID_ROUND), ('#284F3A', '#1D3B2B', '#11241A'), _GER)
-ART['scene_desert'] = _scene(('#E2662C', '#F4A04C', '#FBD989'), '#FFF2B0', _ridge('#D08A4C', _FAR_ROUND),
-                             _ridge('#E3A866', 'M0 87 L0 74 Q30 66 54 82 Q80 92 120 72 L120 87 Z'), ('#F0C27A', '#DDA05A', '#B27236'))
-_PINES = [p(f'M{x - 7} 88 L{x} {88 - h} L{x + 7} 88 Z', '#2F4E4A', None) for x, h in
-          ((4, 22), (16, 30), (28, 18), (40, 26), (54, 16), (68, 28), (80, 20), (94, 32), (106, 21), (118, 27))]
-ART['scene_winter'] = _scene(('#203A5C', '#52789E', '#BCD3E6'), '#F2F6FF', _ridge('#7D97B4', _PEAKS) + _SNOW,
-                             _stars() + _PINES, ('#F2F7FB', '#D6E4EE', '#A9C1D3'),
-                             [c(x, y, .9, '#FFFFFFCC', None) for x, y in ((6, 62), (20, 40), (36, 70), (50, 56), (66, 76), (78, 48), (90, 66), (110, 58), (58, 30), (28, 20))])
-ART['scene_mountain'] = _scene(('#14102E', '#3B2F63', '#9A6B8F'), '#FFE9B0', _ridge('#473F6E', _PEAKS) + _SNOW,
-                               _stars() + _ridge('#2B2648', _MID_ROUND), ('#4F6B3A', '#34502A', '#1C2E17'))
-_STALACTITES = [p(f'M{x - 6} 0 L{x} {h} L{x + 6} 0 Z', '#1A0E24', None) for x, h in
-                ((4, 20), (18, 12), (30, 26), (46, 14), (60, 22), (76, 10), (90, 24), (104, 13), (118, 21))]
-ART['scene_cave'] = _scene(('#160B24', '#4A182F', '#7B2428'), '#C8312B', _ridge('#2B1738', _PEAKS),
-                           _ridge('#1A0E24', _MID_ROUND), ('#341C42', '#1A0E24', '#100718'), _STALACTITES)
-
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)

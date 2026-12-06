@@ -299,22 +299,6 @@ class AppState extends ChangeNotifier {
     progress.theme = mode.name;
     return commit();
   }
-
-  /// The art layers for the hero wearing [items].
-  List<String> heroLayers(Iterable<Item> items) {
-    final worn = {for (final item in items) item.slot: item.art};
-    return [
-      'hero',
-      for (final slot in [
-        Slot.armor,
-        Slot.boots,
-        Slot.charm,
-        Slot.helmet,
-        Slot.weapon,
-      ])
-        ?worn[slot],
-    ];
-  }
 }
 
 class AppScope extends InheritedNotifier<AppState> {

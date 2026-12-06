@@ -41,7 +41,6 @@ const artNames = [
   'gear_mail',
   'gear_sword',
   'ger',
-  'hero',
   'horse',
   'ice_wall',
   'knucklebone',
@@ -56,12 +55,6 @@ const artNames = [
   'sable',
   'sack',
   'saddle',
-  'scene_cave',
-  'scene_desert',
-  'scene_mountain',
-  'scene_night',
-  'scene_steppe',
-  'scene_winter',
   'scorpion',
   'scroll',
   'sheep',
@@ -222,12 +215,10 @@ class ArtScope extends InheritedWidget {
   bool updateShouldNotify(ArtScope oldWidget) => oldWidget.library != library;
 }
 
-/// One drawing, or several stacked (a hero wearing equipment).
+/// One drawing.
 class ArtView extends StatelessWidget {
   ArtView(String name, {super.key, required this.size, this.zoom = false})
     : layers = [name];
-  const ArtView.layered(this.layers, {super.key, required this.size})
-    : zoom = false;
 
   /// Enlarges the drawing so its own bounds fill the box.
   final bool zoom;
@@ -247,45 +238,6 @@ class ArtView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A background drawing that covers its box, keeping the bottom edge.
-class SceneView extends StatelessWidget {
-  const SceneView(this.name, {super.key, this.child});
-
-  final String name;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _ScenePainter(ArtScope.of(context)[name]),
-    child: child,
-  );
-}
-
-/// Where the 120x120 drawing lands so that it covers [size].
-Rect sceneRect(Size size) {
-  final side = size.longestSide;
-  return Rect.fromLTWH((size.width - side) / 2, size.height - side, side, side);
-}
-
-class _ScenePainter extends CustomPainter {
-  const _ScenePainter(this.shapes);
-
-  final List<Shape> shapes;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final target = sceneRect(size);
-    canvas
-      ..clipRect(Offset.zero & size)
-      ..translate(target.left, target.top);
-    _ArtPainter(shapes, false).paint(canvas, target.size);
-  }
-
-  @override
-  bool shouldRepaint(_ScenePainter oldDelegate) =>
-      !identical(oldDelegate.shapes, shapes);
 }
 
 class _ArtPainter extends CustomPainter {

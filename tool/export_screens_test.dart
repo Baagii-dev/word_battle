@@ -333,35 +333,6 @@ class _Exporter {
       final front = painted(widget.foregroundPainter, 'Drawing $kind');
       return [?back, ...children(), ?front];
     }
-    if (widget is SceneView) {
-      final own = box()!;
-      final bounds = _rect(own);
-      final target = sceneRect(own.size);
-      final scale = bounds.width / own.size.width;
-      final drawing = _artSvg(ArtView(widget.name, size: 1), library);
-      return [
-        {
-          ..._node('frame', 'Scene', bounds),
-          'clip': true,
-          'c': [
-            {
-              ..._node(
-                'art',
-                'Art ${widget.name}',
-                Rect.fromLTWH(
-                  bounds.left + target.left * scale,
-                  bounds.top + target.top * scale,
-                  target.width * scale,
-                  target.height * scale,
-                ),
-              ),
-              'art': art.putIfAbsent(drawing, () => art.length),
-            },
-            ...children(),
-          ],
-        },
-      ];
-    }
     if (widget is ArtView) {
       final svg = _artSvg(widget, library);
       return [
@@ -695,23 +666,26 @@ Future<void> _font(String family, List<String> paths) async {
   await loader.load();
 }
 
-/// Places pictures side by side with transparent gaps.
+/// Places pictures side by side with transparent gaps, at two thirds of their
+/// size: still sharp on a slide, and the report stays small enough to send.
 Future<void> _strip(List<String> paths, String out) async {
   const gap = 60.0;
+  const scale = 2 / 3;
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
+  final canvas = Canvas(recorder)..scale(scale);
+  final smooth = Paint()..filterQuality = FilterQuality.high;
   var x = 0.0;
   var height = 0;
   for (final path in paths) {
     final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
     final image = (await codec.getNextFrame()).image;
-    canvas.drawImage(image, Offset(x, 0), Paint());
+    canvas.drawImage(image, Offset(x, 0), smooth);
     x += image.width + gap;
     height = max(height, image.height);
   }
   final strip = await recorder.endRecording().toImage(
-    (x - gap).round(),
-    height,
+    ((x - gap) * scale).round(),
+    (height * scale).round(),
   );
   final bytes = await strip.toByteData(format: ui.ImageByteFormat.png);
   File(out).writeAsBytesSync(bytes!.buffer.asUint8List());

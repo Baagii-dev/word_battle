@@ -63,3 +63,6 @@ app.*.map.json
 /tool/figma/hashes.json
 /tool/figma/screendata.svg
 /tool/figma/urls*.txt
+
+# Built by tool/make_report.py.
+/docs/ugiin_baatar_tailan.pptx
