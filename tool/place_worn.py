@@ -22,7 +22,8 @@ wornPaintings lists them). All coordinates below are pixels of that frame.
 * mail: the deel with hero_geared.png's armour over it.
 * boots: each boot of hero_boots.png fitted over a felt boot.
 * PLACES: items no painting has on him are their item picture
-  (assets/images/item_<id>.png), scaled and placed.
+  (assets/images/item_<id>.png), scaled and placed; the sword and the
+  axe go in his right fist, which is drawn again over the grip.
 """
 import argparse
 from pathlib import Path
@@ -59,6 +60,8 @@ CUT = {
 # right arm (on the left of the picture), which holds the sabre out.
 ARMOUR = [(300, 520), (640, 520), (900, 700), (900, 1340), (330, 1340),
           (330, 820), (150, 820), (150, 640)]
+# Where the belt is: below it, the armour's skirt.
+SKIRT_TOP = 1150
 
 # Felt boots in hero_bare.png (left, top, right, bottom) and the leather boot
 # drawn over each, as a box in hero_boots.png. The leather boot is a little
@@ -81,7 +84,16 @@ PLACES = {
     'helmet': [dict(poly=HELMET, mirror=True, scale=0.55, at=(507, 578), to=(500, 330))],
     'amulet': [dict(mirror=False, scale=0.16, at=(512, 512), to=(510, 720))],
     'snuff': [dict(mirror=False, scale=0.19, at=(512, 512), to=(600, 1170))],
+    # Weapons in his right hand (the left of the picture): the grip goes
+    # through his fist, which is drawn again over it (HAND).
+    # The sabre, turned over, points down and forward like hero.png's.
+    'sword': [dict(mirror=False, rotate=180, scale=0.7, at=(735, 710), to=(222, 1228), grip=True)],
+    # The axe hangs head down, its blade forward, held near the end.
+    'axe': [dict(mirror=False, flip=True, rotate=-12, scale=0.62, at=(232, 790), to=(222, 1228),
+                 grip=True)],
 }
+# His right fist in hero_bare.png (left, top, right, bottom).
+HAND = (150, 1140, 300, 1310)
 
 
 def frame(name):
@@ -108,7 +120,17 @@ def armour(deel):
     ImageDraw.Draw(keep).polygon(ARMOUR, fill=255)
     geared = frame('hero_geared')
     a = np.asarray(geared).copy()
-    soft = ndi.gaussian_filter(np.asarray(keep).astype(np.float32), 2)
+    # Below the belt the armour hangs over the robe: there only the plates
+    # are kept, so hero_geared.png's robe does not end in a line across
+    # the deel's.
+    f = a.astype(np.float32)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    robe = (b > r + 35) & (b > g + 10) | (r > 150) & (g > 110) & (b < g - 25)
+    hy = np.indices(robe.shape)[0]
+    plates = ~(robe & (hy > SKIRT_TOP))
+    plates = ndi.binary_opening(plates, np.ones((5, 5))) | (hy <= SKIRT_TOP)
+    keep = np.asarray(keep).astype(np.float32) * plates
+    soft = ndi.gaussian_filter(keep, 1.5)
     a[..., 3] = (a[..., 3] * soft / 255).astype(np.uint8)
     out = deel.copy()
     out.alpha_composite(Image.fromarray(a, 'RGBA'))
@@ -152,7 +174,7 @@ def boots(base):
     return layer
 
 
-def place(item_id):
+def place(item_id, base):
     item = Image.open(IMAGES / f'item_{item_id}.png').convert('RGBA')
     layer = Image.new('RGBA', FRAME, (0, 0, 0, 0))
     for part in PLACES[item_id]:
@@ -167,6 +189,16 @@ def place(item_id):
         if part['mirror']:
             im = im.transpose(Image.FLIP_LEFT_RIGHT)
             ax = im.width - 1 - ax
+        if part.get('flip'):
+            im = im.transpose(Image.FLIP_TOP_BOTTOM)
+            ay = im.height - 1 - ay
+        if part.get('rotate'):
+            # Counterclockwise about the centre, grown to fit.
+            t = np.radians(part['rotate'])
+            cx, cy = im.width / 2, im.height / 2
+            im = im.rotate(part['rotate'], Image.BICUBIC, expand=True)
+            ax, ay = (im.width / 2 + (ax - cx) * np.cos(t) + (ay - cy) * np.sin(t),
+                      im.height / 2 - (ax - cx) * np.sin(t) + (ay - cy) * np.cos(t))
         s = part['scale']
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         tx, ty = part['to']
@@ -174,7 +206,26 @@ def place(item_id):
         stamp = Image.new('RGBA', FRAME, (0, 0, 0, 0))
         stamp.paste(im, (round(tx - ax * s), round(ty - ay * s)), im)
         layer.alpha_composite(stamp)
+        if part.get('grip'):
+            layer.alpha_composite(fist(base))
     return layer
+
+
+def fist(base):
+    """The bare hero's right hand alone: its skin, softened at the edge."""
+    a = np.asarray(base).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    skin = (a[..., 3] > 200) & (r > 110) & (r > g + 12) & (g > b) & (r - b > 40)
+    left, top, right, bottom = HAND
+    box = np.zeros(skin.shape, bool)
+    box[top:bottom, left:right] = True
+    skin = ndi.binary_fill_holes(ndi.binary_closing(skin & box, np.ones((5, 5)))) & box
+    lab, count = ndi.label(skin)
+    if count:
+        areas = ndi.sum(skin, lab, range(1, count + 1))
+        skin = lab == 1 + int(np.argmax(areas))
+    alpha = ndi.gaussian_filter(skin.astype(np.float32), 1) * a[..., 3] / 255
+    return Image.fromarray(np.dstack([a[..., :3], alpha * 255]).astype(np.uint8), 'RGBA')
 
 
 def main():
@@ -193,7 +244,7 @@ def main():
         elif item_id in CUT:
             layer = cut(item_id, base)
         else:
-            layer = place(item_id)
+            layer = place(item_id, base)
         layer.save(IMAGES / f'worn_{item_id}.png', optimize=True)
         if args.preview:
             shot = Image.new('RGBA', FRAME, (40, 48, 60, 255))

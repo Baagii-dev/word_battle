@@ -39,6 +39,8 @@ const wornPaintings = <String>{
   'boots',
   'mail',
   'deel',
+  'sword',
+  'axe',
 };
 
 String wornAsset(String id) => 'assets/images/worn_$id.png';
