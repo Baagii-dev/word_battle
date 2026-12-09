@@ -2,11 +2,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../game/models.dart';
 import '../battle_hero.dart';
 import '../scenes.dart';
+import '../link_row.dart';
 import '../story_art.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -159,9 +159,18 @@ class _StoryViewState extends State<StoryView> {
                       onPressed: () => ReaderScreen.open(context, stage),
                     ),
                     if (stage.source case final url?)
-                      _Link('Эхийг унших', url, const Key('copy-source')),
+                      LinkRow(
+                        id: 'source',
+                        title: 'Бүрэн эхийг унших',
+                        url: url,
+                      ),
                     if (stage.video case final url?)
-                      _Link('Тайлбар үзэх', url, const Key('copy-video')),
+                      LinkRow(
+                        id: 'video',
+                        title: 'ZangiaTV подкаст сонсох',
+                        note: stage.videoNote,
+                        url: url,
+                      ),
                   ],
                 ],
               ),
@@ -311,61 +320,4 @@ class _Faceoff extends StatelessWidget {
       ],
     );
   }
-}
-
-/// An address to continue reading or watching, with a button that copies it.
-class _Link extends StatefulWidget {
-  const _Link(this.title, this.url, this.copyKey);
-
-  final String title;
-  final String url;
-  final Key copyKey;
-
-  @override
-  State<_Link> createState() => _LinkState();
-}
-
-class _LinkState extends State<_Link> {
-  bool _copied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.url));
-    if (mounted) setState(() => _copied = true);
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.title, style: textStyle(15, weight: FontWeight.w700)),
-              Text(
-                // The part that says where it leads.
-                widget.url.replaceFirst('https://', '').split('&').first,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textStyle(13, color: context.colors.textMuted),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 96,
-          child: GameButton(
-            _copied ? 'Хуулсан' : 'Хуулах',
-            key: widget.copyKey,
-            kind: _copied ? ButtonKind.gold : ButtonKind.secondary,
-            height: 40,
-            fontSize: 13,
-            onPressed: _copy,
-          ),
-        ),
-      ],
-    ),
-  );
 }

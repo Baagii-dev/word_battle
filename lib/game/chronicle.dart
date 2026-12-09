@@ -268,11 +268,46 @@ const chapter12 = Tale(
 /// Where a whole chapter can be read.
 String chapterSource(int chapter) => 'https://nuutstovchoo.com/buleg-$chapter';
 
-/// ZangiaTV's series of talks about the book.
-const chronicleSeries =
-    'https://www.youtube.com/playlist?list=PLixxkg6YC1Txq6xzjxSth83pxZKcJnGoL';
+const _playlist = 'PLixxkg6YC1Txq6xzjxSth83pxZKcJnGoL';
 
-/// The talk about the childhood years, first of that series.
-const chapter1Video =
-    'https://www.youtube.com/watch?v=4oNEA9Hffq0'
-    '&list=PLixxkg6YC1Txq6xzjxSth83pxZKcJnGoL';
+/// ZangiaTV's series of talks about the book, 41 episodes.
+const chronicleSeries = 'https://www.youtube.com/playlist?list=$_playlist';
+
+/// The first paragraph (§) of each chapter, in the order of the chapters.
+const chapterStart = [1, 69, 104, 127, 148, 170, 186, 198, 209, 230, 247, 265];
+
+/// A part of ZangiaTV's series. The series follows the Khan's life, not the
+/// twelve chapters, so a chapter has the part its first paragraph falls in.
+class Talk {
+  const Talk(this.from, this.time, this.first, this.last, this.video);
+
+  /// The first paragraph (§) it tells of.
+  final int from;
+
+  /// The time of the Khan's life, as the episodes name it.
+  final String time;
+
+  /// The numbers of its first and last episode.
+  final int first;
+  final int last;
+
+  /// The video of its first episode.
+  final String video;
+
+  String get url => 'https://www.youtube.com/watch?v=$video&list=$_playlist';
+
+  String get name => '$time · #$first–#$last';
+}
+
+const talks = [
+  Talk(1, 'Хааны бага нас', 1, 3, '4oNEA9Hffq0'),
+  Talk(104, 'Хааны залуу нас', 4, 9, 'Uy9tmP2y3u0'),
+  Talk(148, 'Хааны идэр нас', 10, 18, '9I4SMxWbbLU'),
+  Talk(209, 'Хааны хижээл нас', 19, 24, 'Y0Pm3TVevdI'),
+  Talk(257, 'Хааны өтөл нас', 25, 32, 'OcsXCqI25n4'),
+  Talk(269, 'Өгэдэй хаан', 33, 41, 'DNMleNHkUHU'),
+];
+
+/// The talks to start with for chapter [chapter] (from 1).
+Talk chapterTalk(int chapter) =>
+    talks.lastWhere((t) => t.from <= chapterStart[chapter - 1]);

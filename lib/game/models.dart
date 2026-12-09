@@ -158,6 +158,7 @@ class Stage {
     this.book = Book.tales,
     this.source,
     this.video,
+    this.videoNote,
   });
 
   /// Unique across the books: tales from 1, chronicle chapters from 101.
@@ -169,6 +170,9 @@ class Stage {
 
   /// A talk that explains the stage's story.
   final String? video;
+
+  /// Which part of the series the [video] starts.
+  final String? videoNote;
 
   /// The stage's place in its own book, starting at 1.
   int get number => id % 100;

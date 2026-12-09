@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../game/models.dart';
+import '../link_row.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -12,7 +13,7 @@ class ReaderScreen extends StatelessWidget {
 
   /// What the buttons leading here say.
   static String buttonLabel(Book book) =>
-      book == Book.tales ? 'Бүтэн үлгэр унших' : 'Өгүүллийг бүтнээр унших';
+      book == Book.tales ? 'Бүтэн үлгэр унших' : 'Товч өгүүллийг унших';
 
   static void open(BuildContext context, Stage stage) => Navigator.of(
     context,
@@ -85,6 +86,31 @@ class ReaderScreen extends StatelessWidget {
                       color: context.colors.info,
                     ),
                   ),
+                  // The chapters are told in short, so the whole book is
+                  // pointed to: its text, and the talks about it.
+                  if (stage.book == Book.chronicle) ...[
+                    const SizedBox(height: 18),
+                    Text(
+                      'Энэ бол тоглоомд зориулсан товч өгүүлэл. Бүрэн эхийг '
+                      'уншиж, ZangiaTV-ийн подкастыг сонсохыг хүсвэл доорх '
+                      'холбоосыг нээнэ үү.',
+                      key: const Key('reader-note'),
+                      style: textStyle(14, color: context.colors.textMuted),
+                    ),
+                    if (stage.source case final url?)
+                      LinkRow(
+                        id: 'reader-source',
+                        title: 'Бүрэн эхийг унших',
+                        url: url,
+                      ),
+                    if (stage.video case final url?)
+                      LinkRow(
+                        id: 'reader-video',
+                        title: 'ZangiaTV подкаст сонсох',
+                        note: stage.videoNote,
+                        url: url,
+                      ),
+                  ],
                 ],
               ),
             ),

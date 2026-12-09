@@ -7,6 +7,7 @@ import '../../app_state.dart';
 import '../../game/data.dart';
 import '../../game/models.dart';
 import '../../game/progress.dart';
+import '../../links.dart';
 import '../battle_hero.dart';
 import '../home_art.dart';
 import '../theme.dart';
@@ -481,8 +482,42 @@ class _Name extends StatelessWidget {
               style: textStyle(11, color: const Color(0xFF8FDB97)),
             ),
             const SizedBox(height: 6),
-            // A finished story can be read again without replaying it.
-            _Read(stage),
+            // A finished story can be read again without replaying it. The
+            // chronicle is told in short, so the talks about it sit beside it.
+            if (stage.book == Book.chronicle && stage.video != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: _CardButton(
+                      buttonKey: Key('read-${stage.id}'),
+                      icon: Icons.menu_book,
+                      label: 'Товч өгүүлэл',
+                      onTap: () => ReaderScreen.open(context, stage),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _CardButton(
+                      buttonKey: Key('podcast-${stage.id}'),
+                      icon: Icons.headphones,
+                      label: 'Подкаст',
+                      onTap: () async {
+                        final url = stage.video!;
+                        if (!await openLink(url)) {
+                          await Clipboard.setData(ClipboardData(text: url));
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              )
+            else
+              _CardButton(
+                buttonKey: Key('read-${stage.id}'),
+                icon: Icons.menu_book,
+                label: ReaderScreen.buttonLabel(stage.book),
+                onTap: () => ReaderScreen.open(context, stage),
+              ),
           ] else if (unlocked) ...[
             Text(
               'Саад ×$obstacles · $fight: ${boss.name}',
@@ -521,10 +556,18 @@ class _Name extends StatelessWidget {
   }
 }
 
-class _Read extends StatelessWidget {
-  const _Read(this.stage);
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.buttonKey,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
-  final Stage stage;
+  final Key buttonKey;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -537,8 +580,8 @@ class _Read extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        key: Key('read-${stage.id}'),
-        onTap: () => ReaderScreen.open(context, stage),
+        key: buttonKey,
+        onTap: onTap,
         child: Container(
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -548,10 +591,10 @@ class _Read extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.menu_book, size: 15, color: _cream),
+                Icon(icon, size: 15, color: _cream),
                 const SizedBox(width: 6),
                 Text(
-                  ReaderScreen.buttonLabel(stage.book),
+                  label,
                   style: textStyle(12, weight: FontWeight.w700, color: _cream),
                 ),
               ],
@@ -563,8 +606,6 @@ class _Read extends StatelessWidget {
   );
 }
 
-/// This row's piece of the road. It meets its neighbours halfway between their
-/// bends, going straight up, so that rows of any height join smoothly.
 class _RoadPainter extends CustomPainter {
   const _RoadPainter({required this.index, required this.count});
 

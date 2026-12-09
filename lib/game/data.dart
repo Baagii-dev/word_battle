@@ -274,7 +274,8 @@ Stage _chapter(
   book: Book.chronicle,
   tale: tale,
   source: chapterSource(number),
-  video: number == 1 ? chapter1Video : chronicleSeries,
+  video: chapterTalk(number).url,
+  videoNote: chapterTalk(number).name,
   scene: scene,
   steps: [
     for (final (word, name, art) in path) _obstacle(tale, word, name, art),

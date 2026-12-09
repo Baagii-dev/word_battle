@@ -358,7 +358,12 @@ class _Exporter {
       WordBar() => 'Word bar',
       _ => null,
     };
-    if (keyName != null) return group(keyName);
+    // A scrolled page keeps what is above its top hidden, with a name or not.
+    if (keyName != null) {
+      return group(keyName, {
+        if (widget is SingleChildScrollView || widget is Viewport) 'clip': true,
+      });
+    }
     if (component != null) return group(component);
 
     if (widget is DecoratedBox && widget.decoration is BoxDecoration) {
@@ -377,7 +382,10 @@ class _Exporter {
       final radius = widget.borderRadius.resolve(TextDirection.ltr).topLeft.x;
       return group('Clip', {'r': radius, 'clip': true});
     }
-    if (widget is Viewport) return group('Scroll area', {'clip': true});
+    // A page scrolled down has text above its top, which must stay hidden.
+    if (widget is Viewport || widget is SingleChildScrollView) {
+      return group('Scroll area', {'clip': true});
+    }
     return children();
   }
 
@@ -514,6 +522,7 @@ class _Exporter {
             Icons.check_rounded.codePoint: 'check_rounded',
             Icons.lightbulb_outline.codePoint: 'lightbulb_outline',
             Icons.menu_book.codePoint: 'menu_book',
+            Icons.headphones.codePoint: 'headphones',
             Icons.person.codePoint: 'person',
             Icons.settings_rounded.codePoint: 'settings',
             Icons.person_rounded.codePoint: 'person',
@@ -744,7 +753,7 @@ void main() {
       Directory('docs/screenshots/$theme').createSync(recursive: true);
       final colors = theme == 'dark' ? GameColors.dark : GameColors.light;
 
-      Future<void> start(
+      Future<AppState> start(
         Progress progress, {
         int seed = 4,
         FakeAuth? auth,
@@ -768,6 +777,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        return state;
       }
 
       Future<void> capture(String id, String name) async {
@@ -847,6 +857,45 @@ void main() {
       await capture('chronicle_obstacle', '20 Бүлгийн саад');
       await reachBattle(tester);
       await capture('chronicle_battle', '21 Бүлгийн сорилт');
+
+      // A finished chapter: the page that ends it, its card on the map and the
+      // short retelling. The whole text and the talks are linked from these.
+      {
+        final strong = Progress(
+          gold: 500,
+          xp: 600,
+          owned: {for (final item in items) item.id},
+        );
+        for (final id in ['sword', 'helmet', 'mail', 'boots', 'amulet']) {
+          strong.equip(itemById(id));
+        }
+        final state = await start(strong);
+        await tester.play();
+        await tester.tapAndSettle(const Key('book-chronicle'));
+        await tester.tapAndSettle(const Key('stage-101'));
+        await tester.tapAndSettle(const Key('story-skip'));
+        await reachBattle(tester);
+        for (
+          var i = 0;
+          i < 60 && find.byKey(const Key('continue')).evaluate().isEmpty;
+          i++
+        ) {
+          await playTurn(tester, state);
+        }
+        await tester.tapAndSettle(const Key('continue'));
+        for (var i = 1; i < chronicle.first.tale.outro.length; i++) {
+          await tester.tapAndSettle(const Key('story-next'));
+        }
+        await tester.ensureVisible(find.byKey(const Key('open-video')));
+        await capture('chronicle_outro', '21б Бүлгийн сургамжийн хуудас');
+      }
+      await start(Progress(cleared: {1, 101}));
+      await tester.play();
+      await tester.tapAndSettle(const Key('book-chronicle'));
+      await capture('chronicle_map_cleared', '18б Нууц товчоо · бүлэг дууссан');
+      await tester.tapAndSettle(const Key('read-101'));
+      await tester.ensureVisible(find.byKey(const Key('open-reader-video')));
+      await capture('chronicle_reader', '21в Бүлгийн товч өгүүлэл');
 
       await start(
         Progress(gold: 140, owned: {'axe', 'cap'})

@@ -1,7 +1,50 @@
 // Builds the screens packed in screendata.svg as editable layers. Run with the
 // Figma tool use_figma, a few screens at a time: see README.md here.
-const PAGE = 'Үгийн Домог';
-const FROM = 0, TO = 20; // which screens, counted light first and then dark
+const PAGE = 'Assignment';
+const FROM = 0, TO = 21; // which screens, counted light first and then dark
+// Or, to add or redo only some: their ids, e.g. ['guide']. Both themes are built.
+const ONLY = null;
+
+// Screen flow: each screen and the screens it leads to. It is drawn as a tree,
+// left to right: a column for each step, a row for each last screen of a branch.
+// A new screen must be added here too.
+const KIDS = {
+  home: ['guide', 'shop', 'rules', 'settings'],
+  guide: ['map'],
+  map: ['story', 'chronicle_map'],
+  story: ['obstacle'],
+  obstacle: ['obstacle_word', 'obstacle_cipher'],
+  obstacle_word: ['obstacle_solved'],
+  obstacle_solved: ['battle'],
+  battle: ['battle_word', 'defeat'],
+  battle_word: ['battle_hit'],
+  battle_hit: ['battle_word2'],
+  battle_word2: ['battle_won'],
+  battle_won: ['outro'],
+  outro: ['outro_last'],
+  outro_last: ['victory', 'reader'],
+  victory: ['map_cleared'],
+  map_cleared: ['reader_map'],
+  shop: ['shop_signed_in'],
+  settings: ['auth_signin'],
+  auth_signin: ['auth_register', 'auth_account'],
+  chronicle_map: ['chronicle_story'],
+  chronicle_story: ['chronicle_obstacle'],
+  chronicle_obstacle: ['chronicle_battle'],
+  chronicle_battle: ['chronicle_outro'],
+  chronicle_outro: ['chronicle_map_cleared', 'chronicle_reader'],
+};
+const GAP_X = 200, GAP_Y = 148, TOP = 300, THEME_GAP = 900;
+const cell = {};
+let leaves = 0;
+const place = (id, col) => {
+  const kids = KIDS[id] || [];
+  const rows = kids.map(k => place(k, col + 1));
+  cell[id] = {col, row: kids.length ? rows[0] : leaves++};
+  return cell[id].row;
+};
+place('home', 0);
+const treeHeight = leaves * (852 + GAP_Y) - GAP_Y;
 
 let page = figma.root.children.find(p => p.name === PAGE);
 if (!page) { page = figma.createPage(); page.name = PAGE; }
@@ -120,15 +163,16 @@ function statusBar(frame, colour) {
 }
 
 const built = [];
-for (const s of all.slice(FROM, TO)) {
+for (const s of ONLY ? all.filter(s => ONLY.includes(s.id)) : all.slice(FROM, TO)) {
   const name = (s.theme === 'light' ? 'Гэрэл · ' : 'Харанхуй · ') + s.name;
   for (const old of page.children.filter(c => c.name === name)) old.remove();
   const frame = figma.createFrame();
   page.appendChild(frame);
   frame.name = name;
   frame.resize(393, 852);
-  frame.x = order.indexOf(s.id) * 453;
-  frame.y = s.theme === 'light' ? 0 : 1052;
+  if (!cell[s.id]) throw new Error('Add ' + s.id + ' to KIDS');
+  frame.x = cell[s.id].col * (393 + GAP_X);
+  frame.y = TOP + cell[s.id].row * (852 + GAP_Y) + (s.theme === 'light' ? 0 : treeHeight + THEME_GAP);
   frame.clipsContent = true;
   frame.fills = [solid(s.fill)];
   for (const c of s.c) build(c, frame, 0, 0);

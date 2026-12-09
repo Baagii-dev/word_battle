@@ -1,6 +1,6 @@
 // After the last build.js run: removes what the uploads left on the page and
 // links the screens into a clickable prototype. Run with use_figma.
-const PAGE = 'Үгийн Домог';
+const PAGE = 'Assignment';
 
 const page = figma.root.children.find(p => p.name === PAGE);
 if (!page) throw new Error('No page ' + PAGE);
@@ -16,7 +16,7 @@ for (const n of [...page.children]) {
 // Screen number -> layer name -> where a click on it goes.
 const tiles = to => Object.fromEntries(Array.from({length: 10}, (_, i) => ['tile-' + i, to]));
 const LINKS = {
-  '01': {settings: '17', 'account-home': '22', theme: 'THEME', play: '02', 'home-shop': '14', rules: '16'},
+  '01': {settings: '17', 'account-home': '22', theme: 'THEME', play: '25', 'home-shop': '14', rules: '16'},
   '02': {back: '01', 'book-chronicle': '18', 'stage-1': '03', shop: '14'},
   '03': {back: '02', 'story-skip': '04', 'story-next': '04'},
   '04': {back: '02', cipher: '04б', ...tiles('05')},
@@ -43,9 +43,13 @@ const LINKS = {
   '19': {back: '18', 'story-skip': '20', 'story-next': '20'},
   '20': {back: '18', ...tiles('21')},
   '21': {back: '18'},
+  '21б': {'read-full': '21в', 'story-skip': '18б', 'story-next': '18б'},
+  '18б': {back: '01', 'book-tales': '02', 'read-101': '21в', shop: '14'},
+  '21в': {back: '18б'},
   '22': {back: 'BACK', 'auth-toggle': '23', 'auth-submit': '24'},
   '23': {back: 'BACK', 'auth-toggle': '22', 'auth-submit': '24'},
   '24': {back: 'BACK', 'sign-out': '22'},
+  '25': {back: '01', 'guide-start': '02'},
 };
 
 const frames = {};
